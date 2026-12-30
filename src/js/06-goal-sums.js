@@ -78,9 +78,13 @@ const retarget = (g, to) => {
 const spent = g => clamp(daysTo(g.on, today()) / Math.max(1, daysTo(g.on, due(g))), 0, 1); // how much of the time has gone, 0 to 1
 // Which of the five SMART parts a goal has.
 const has = (g, i) =>
-  [g.n.trim().length > 2, g.type === 'steps' ? g.steps.length > 0 : g.to !== g.from, !!g.feel, !!g.why.trim(), !!g.by][
-    i
-  ];
+  [
+    g.n.trim().length > 2,
+    g.type === 'steps' ? g.steps.length > 0 : g.to !== g.from,
+    !!g.feel && g.feel !== 'much',
+    !!g.why.trim(),
+    !!g.by,
+  ][i];
 // Says the pace in the unit that is easiest to picture: a day, a week or a month.
 function pace(g) {
   const days = Math.max(1, daysTo(today() > g.on ? today() : g.on, due(g))),

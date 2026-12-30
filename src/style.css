@@ -246,6 +246,7 @@ input[type='range'] {
 label > input,
 label > select,
 label > textarea {
+  color: var(--ink);
   margin-top: 5px;
 }
 label {
@@ -1380,6 +1381,9 @@ ul {
 }
 .smart button {
   align-content: start;
+}
+.lit-hint:empty {
+  display: none;
 }
 .smart .here b {
   outline: 3px solid var(--ink);

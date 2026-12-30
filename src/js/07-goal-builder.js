@@ -83,7 +83,24 @@ function smartSay() {
   return (bits.join(', ') + '.').replace('....', '...');
 }
 const paceSay = g => (!has(g, 1) || daysTo(today(), due(g)) < 1 ? 'Pick a date after today.' : pace(g) + '.');
+// A letter turns yellow as soon as its question has an answer. The date is filled in for you, so T waits until you see it.
+const lit = (g, n) => (W.edit || n <= Math.max(W.at, W.far || 0)) && has(g, n);
+// What to do on this question to light its letter.
+const litHint = g =>
+  lit(g, W.at)
+    ? ''
+    : [
+        'Give it a name to light up the S.',
+        W.type === 'num' ? 'Add a number to light up the M.' : 'Add a step to light up the M.',
+        W.feel === 'much' ? 'Make it smaller or later, then pick how it feels.' : 'Pick one to light up the A.',
+        'Write a few words to light up the R, or skip it.',
+        'Pick a date to light up the T.',
+      ][W.at];
 function smartLive() {
+  const g = asGoal(W);
+  box.querySelectorAll('.smart button').forEach((b, n) => b.classList.toggle('on', lit(g, n)));
+  const h = box.querySelector('.lit-hint');
+  if (h) h.textContent = litHint(g);
   const p = box.querySelector('.plan-line');
   if (p) p.textContent = smartSay();
   const q = box.querySelector('.pace-line');
@@ -118,7 +135,7 @@ function smartBox() {
     `<h2>Lock in the date and a first move</h2><label>Finish by<input name="by" type="date" value="${v('by')}" required></label><div class="chips">${ends.map(([w, d]) => `<button type="button" class="alt" data-act="smartby" data-d="${d}" aria-pressed="${W.by === d}">${w}</button>`).join('')}</div><label>One small thing you can do this week<input name="act" maxlength="100" value="${v('act')}" placeholder="Read ten pages before bed"></label>`,
   ];
   show(
-    `<form data-form="smart" novalidate><div class="smart small">${SMART.map(([l, w], n) => `<button type="button" data-act="smartgo" data-n="${n}" class="${(W.edit || n < Math.max(i, W.far || 0)) && has(g, n) ? 'on' : ''} ${n === i ? 'here' : ''}" ${n === i ? 'aria-current="step"' : ''} aria-label="${w}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>${panes[i]}<p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,
+    `<form data-form="smart" novalidate><div class="smart small">${SMART.map(([l, w], n) => `<button type="button" data-act="smartgo" data-n="${n}" class="${lit(g, n) ? 'on' : ''} ${n === i ? 'here' : ''}" ${n === i ? 'aria-current="step"' : ''} aria-label="${w}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>${panes[i]}<p class="soft lit-hint">${litHint(g)}</p><p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,
   );
   box.querySelector('[autofocus]')?.focus();
 }

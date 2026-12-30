@@ -271,6 +271,21 @@ const U = PAGE;
   await nx();
   ok('no feeling needed for the next question', await p.isVisible('dialog [name=why]'));
   await tab(4);
+  const on = async () => (await p.locator('dialog .smart .on b').allTextContents()).join('');
+  ok('T lights up when you see the date', (await on()) === 'SMT', await on());
+  await tab(3);
+  await p.fill('dialog [name=why]', 'Fresh air');
+  ok('R lights up while you type', (await on()) === 'SMRT', await on());
+  ok('and its hint goes', !(await p.isVisible('dialog .lit-hint')));
+  await tab(2);
+  ok('A says how to light it', (await p.textContent('dialog .lit-hint')) === 'Pick one to light up the A.');
+  await p.click('dialog [data-n=much]');
+  ok('too much leaves A gray', (await on()) === 'SMRT', await on());
+  await p.click('dialog [data-n=easy]');
+  ok('all five are lit', (await on()) === 'SMART', await on());
+  await tab(3);
+  await p.fill('dialog [name=why]', '');
+  await tab(4);
   ok(
     'one number in the line',
     /Walk 500 miles, by /.test(await p.textContent('.plan-line')) && !/300/.test(await p.textContent('.plan-line')),
