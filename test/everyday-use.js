@@ -181,12 +181,9 @@ const U = PAGE;
   await p.click('[data-act=smartidea][data-n="1"]');
   await nx();
   await nx();
-  await nx();
-  ok('must say how it feels', await p.isVisible('.err'));
   const p1 = await p.textContent('.pace-line');
   await p.click('[data-n=much]');
-  await nx();
-  ok('too much stops', await p.isVisible('.err'));
+  ok('too much offers help', await p.isVisible('dialog .tip'));
   await p.click('[data-act=smartless]');
   ok('offers less', (await p.textContent('.pace-line')) != p1);
   await p.click('[data-act=smartback]');
@@ -211,6 +208,14 @@ const U = PAGE;
   await p.fill('dialog [name=why]', 'Fresh air');
   await nx();
   ok('why added', (await S()).goals[1].why == 'Fresh air');
+  await p.fill('[data-set=goalname]', 'Walk 500 miles');
+  await p.keyboard.press('Enter');
+  await T();
+  ok('renaming on the page moves the target', (await S()).goals[1].to === 500);
+  await p.fill('[data-set=goalname]', 'Walk 225 miles');
+  await p.keyboard.press('Enter');
+  await T();
+  ok('and back again', (await S()).goals[1].to === 225);
   // The five letters inside the pop-up jump to their question.
   const tab = async n => {
     await p.click(`dialog [data-act=smartgo][data-n="${n}"]`);
@@ -234,18 +239,44 @@ const U = PAGE;
   await nx();
   ok('all changes saved', (await S()).goals[1].why === 'Sea air' && (await S()).goals[1].n === 'Walk 225 miles');
   await p.locator('main [data-act=newgoal]:visible >> nth=0').click();
-  await tab(3);
-  ok('a new goal starts with its name', (await p.textContent('.err')) === 'Give it a name first.');
+  for (const [n, field] of [
+    [4, 'act'],
+    [3, 'why'],
+    [2, 'by'],
+    [1, 'to'],
+    [0, 'n'],
+  ]) {
+    await tab(n);
+    ok(`letter ${n + 1} opens on an empty goal`, await p.isVisible(`dialog [name=${field}]`));
+  }
   await p.fill('dialog [name=n]', 'Draw 20 birds');
-  await tab(3);
-  ok('then stops at the number', await p.isVisible('dialog [name=to]'));
+  await tab(1);
   await p.click('dialog [data-act=smarttype][data-n=steps]');
   await p.fill('dialog [name=steps]', 'Buy a pencil');
-  await tab(0);
-  await tab(2);
-  await p.click('dialog [data-n=stretch]');
+  await p.fill('dialog [name=steps]', '');
   await tab(4);
-  ok('and gets to the end', await p.isVisible('dialog [name=act]'));
+  await nx();
+  ok(
+    'finishing early goes to what is missing',
+    (await p.textContent('.err')) === 'Add at least one step.' && (await p.isVisible('dialog [name=steps]')),
+  );
+  await p.keyboard.press('Escape');
+  // Changing the number in the name changes the target too, and nothing makes you say how the pace feels.
+  await p.locator('main [data-act=newgoal]:visible >> nth=0').click();
+  await p.click('[data-act=smartidea][data-n="1"]');
+  await p.fill('dialog [name=n]', 'Walk 500 miles');
+  await nx();
+  ok('the target follows the name', (await p.inputValue('dialog [name=to]')) === '500');
+  await nx();
+  await nx();
+  ok('no feeling needed for the next question', await p.isVisible('dialog [name=why]'));
+  await tab(4);
+  ok(
+    'one number in the line',
+    /Walk 500 miles, by /.test(await p.textContent('.plan-line')) && !/300/.test(await p.textContent('.plan-line')),
+    await p.textContent('.plan-line'),
+  );
+  await tab(0);
   await p.click('dialog [data-act=smartgo][data-n="0"]');
   await p.keyboard.press('Escape');
   await T();

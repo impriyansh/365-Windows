@@ -150,7 +150,7 @@ const ACT = {
     smartBox();
   },
   smartidea: b => {
-    Object.assign(W, IDEAS[b.dataset.n]);
+    Object.assign(W, IDEAS[b.dataset.n], { called: null });
     smartBox();
   },
   smartfeel: b => {

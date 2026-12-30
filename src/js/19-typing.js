@@ -6,7 +6,11 @@ const SET = {
   },
   energy: (e, v) => (open(viewDay).en = +v),
   sleep: (e, v) => (open(viewDay).sl = +v),
-  goalname: (e, v) => (goal().n = v),
+  goalname: (e, v) => {
+    const g = goal();
+    if (g.type !== 'steps') g.to = aimFrom(g.n, v, g.to);
+    g.n = v;
+  },
   goalact: (e, v) => (goal().act = v.trim()),
   goalnum: (e, v) => {
     if (v !== '' && Number.isFinite(+v)) {

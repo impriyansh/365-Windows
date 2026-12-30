@@ -37,6 +37,12 @@ function startSmart(from) {
   };
   smartBox();
 }
+// "Walk 300 miles" renamed to "Walk 500 miles" should aim for 500 too. Only when the old name held the old number.
+const numbersIn = t => (t.match(/\d[\d,]*(\.\d+)?/g) || []).map(x => +x.replace(/,/g, ''));
+const aimFrom = (was, now, to) => {
+  const n = numbersIn(now);
+  return to !== '' && numbersIn(was).includes(+to) && n.length === 1 ? n[0] : to;
+};
 // While someone is still typing the target, "said" holds the number that is in the goal's name.
 // The name only changes once the number is finished, so typing 30 does not turn "12 books" into "3 books" on the way.
 const keepSmart = typing => {
@@ -46,8 +52,15 @@ const keepSmart = typing => {
       if (e.name === 'to') {
         W.said ??= W.to;
         W.to = e.value === '' ? '' : +e.value;
-      } else if (e.name) W[e.name] = e.value;
-  if (!typing) Object.assign(W, named());
+      } else if (e.name) {
+        if (e.name === 'n') W.called ??= W.n;
+        W[e.name] = e.value;
+      }
+  if (!typing) {
+    Object.assign(W, named());
+    if (W.called != null) W.to = aimFrom(W.called, W.n, W.to);
+    W.called = null;
+  }
 };
 const named = () => {
   if (W.said == null || W.to === '') return W;
@@ -105,7 +118,7 @@ function smartBox() {
     `<h2>Lock in the date and a first move</h2><label>Finish by<input name="by" type="date" value="${v('by')}" required></label><div class="chips">${ends.map(([w, d]) => `<button type="button" class="alt" data-act="smartby" data-d="${d}" aria-pressed="${W.by === d}">${w}</button>`).join('')}</div><label>One small thing you can do this week<input name="act" maxlength="100" value="${v('act')}" placeholder="Read ten pages before bed"></label>`,
   ];
   show(
-    `<form data-form="smart" novalidate><div class="smart small">${SMART.map(([l, w], n) => `<button type="button" data-act="smartgo" data-n="${n}" class="${n < i || n < W.far || (W.edit && has(g, n)) ? 'on' : ''} ${n === i ? 'here' : ''}" ${n === i ? 'aria-current="step"' : ''} aria-label="${w}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>${panes[i]}<p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,
+    `<form data-form="smart" novalidate><div class="smart small">${SMART.map(([l, w], n) => `<button type="button" data-act="smartgo" data-n="${n}" class="${(W.edit || n < Math.max(i, W.far || 0)) && has(g, n) ? 'on' : ''} ${n === i ? 'here' : ''}" ${n === i ? 'aria-current="step"' : ''} aria-label="${w}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>${panes[i]}<p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,
   );
   box.querySelector('[autofocus]')?.focus();
 }
@@ -116,28 +129,17 @@ function smartGap(i) {
   return [
     !W.n.trim() && 'Give it a name first.',
     !has(g, 1) && (W.type === 'num' ? 'Pick a number different from where you start.' : 'Add at least one step.'),
-    late
-      ? 'Pick a date after today.'
-      : !W.feel
-        ? 'Tap how it feels.'
-        : W.feel === 'much' && 'Lower the number or move the date, then tap how it feels.',
+    late && 'Pick a date after today.',
     false,
     late && 'Pick a date after today.',
   ][i];
 }
-// The five letters at the top jump to a question. Going ahead stops at the first one that still needs an answer.
+// The five letters at the top open any question, in any order. What is still missing comes up when you save.
 function jumpSmart(to) {
   keepSmart();
-  W.far = Math.max(W.far || 0, W.at);
-  let gap = '';
-  if (W.edit) W.at = to;
-  else
-    for (W.at = Math.min(W.at, to); W.at < to; W.at++) {
-      gap = smartGap(W.at);
-      if (gap) break;
-    }
+  W.far = Math.max(W.far || 0, W.at, to);
+  W.at = to;
   smartBox();
-  if (gap) toastIn(gap);
 }
 function nextSmart() {
   keepSmart();
@@ -148,9 +150,9 @@ function nextSmart() {
     note(392 + W.at * 70, 0.12);
     return smartBox();
   }
-  // Every question can have changed by now, so check them all. An older goal may not say how it feels, or its date may
-  // have passed. That is fine as long as you did not touch it.
-  const fine = i => W.edit && i !== W.at && (i === 2 ? W.feel !== 'much' : i === 4 && W.by === W.was);
+  // Every question can have changed by now, so check them all. An older goal's date may have passed. That is fine
+  // as long as you did not touch it.
+  const fine = i => W.edit && i !== W.at && (i === 2 || i === 4) && W.by === W.was;
   const open = [0, 1, 2, 4].find(i => smartGap(i) && !fine(i));
   if (open !== undefined) {
     const gap = smartGap(open);
