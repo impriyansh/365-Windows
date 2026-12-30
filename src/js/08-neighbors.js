@@ -229,7 +229,7 @@ function greet() {
 }
 function decorate(name = S.house) {
   show(
-    `<form data-form="house"><h2>Make it yours</h2><label>Name on the front<input name="t" maxlength="24" value="${esc(name)}" placeholder="The Lantern"></label><div><h3>Paint</h3><div class="paints">${PAINT.map((p, i) => `<button type="button" data-act="paint" data-n="${i}" aria-pressed="${S.paint === i}" style="background:${p[1]}">${p[0]}</button>`).join('')}</div></div><button class="go">Done</button></form>`,
+    `<form data-form="house"><h2>Make it yours</h2><label>Name on the front<input name="t" maxlength="24" value="${esc(name)}" placeholder="The Lantern"></label><div><h3>Paint</h3><div class="paints">${PAINT.map((p, i) => `<button type="button" data-act="paint" data-n="${i}" aria-pressed="${S.paint === i}" style="background:${p[1]}">${p[0]}</button>`).join('')}</div></div><div><h3>Behind the building</h3><div class="chips" style="margin-top:8px">${SCENE.map((n, i) => `<button type="button" class="alt" data-act="scene" data-n="${i}" aria-pressed="${S.scene === i}">${n}</button>`).join('')}</div></div><button class="go">Done</button></form>`,
   );
 }
 
@@ -250,7 +250,7 @@ function hello(t, todo, next) {
             ? `${plural(n, 'thing')} done today. Nice.`
             : 'What is one thing you want to get done today?',
   );
-  return `<div class="top hello-top"><div><h1>${hi}${S.name ? ', ' + esc(S.name) : ''}</h1><p>${bits.join(' ')}</p></div></div>`;
+  return `<div class="top hello-top"><div><h1>${hi}${S.name ? ', ' + esc(S.name) : ''}</h1><p>${bits.join(' ')}</p></div><button class="view" data-act="nextscene" data-k="view" aria-label="Change what is behind the building. Now: ${SCENE[S.scene]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 18 6-8 4 5 3-3 5 6z"/><circle cx="16.500" cy="7" r="2"/></svg><span>${SCENE[S.scene]}</span></button></div>`;
 }
 const HABITS = [
   'Drink water first thing',

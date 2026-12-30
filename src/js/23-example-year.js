@@ -19,10 +19,16 @@ function lived() {
     s.habits.forEach((h, j) => {
       if (rnd() < [0.68, 0.5, 0.55, 0.42][j] * slump && (k < end || j === 1)) d.hab[h.id] = 1;
     });
+    d.w = 4 + Math.floor((i * 7) % 5);
+    d.sl = 5.5 + ((i * 5) % 7) / 2;
+    d.mo = 2 + ((i * 3) % 4);
     s.days[k] = d;
   }
   const t = s.days[end];
   t.en = 72;
+  t.w = 5;
+  t.sl = 7.5;
+  t.mo = 4;
   t.top = [
     { t: 'Send the apartment papers', d: true },
     { t: 'Call the dentist back', d: false },
@@ -120,5 +126,14 @@ function lived() {
     ['06-04', 'Halfway through my book list'],
     ['06-14', 'Finished the scary form'],
   ].map((w, i) => ({ id: 'w' + i, d: '2027-' + w[0], t: w[1] }));
+  s.dreams = [
+    ['Wake up by the sea in Portugal', 0, 0],
+    ['See the northern lights', 2, 0],
+    ['Hike above the clouds', 1, 1],
+    ['Learn a whole song on guitar', 4, 0],
+    ['Run a 10K without stopping', 5, 0],
+    ['Grow a garden on the balcony', 6, 1],
+    ['Float over the fields', 3, 0],
+  ].map(([t, art, d], i) => ({ id: 'd' + i, t, art, d: !!d }));
   return s;
 }

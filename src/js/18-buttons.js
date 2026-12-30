@@ -18,6 +18,12 @@ function planIt(i, h) {
   toast(`Planned for ${clock(h)}.`);
 }
 
+// Asks for a name when someone opens their own planner for the first time.
+const askName = () =>
+  show(
+    '<form data-form="name"><h2>Welcome home</h2><label>What should we call you?<input name="t" maxlength="24" placeholder="Your first name" autocomplete="given-name" autofocus></label><div class="row"><button class="go grow">Come in</button><button type="button" class="alt" data-act="skipname">Skip</button></div></form>',
+  );
+
 const ACT = {
   go: b => go(b.dataset.p),
   close: () => box.close(),
@@ -176,6 +182,71 @@ const ACT = {
   },
   meet: b => meetBox(NEIGHBORS[b.dataset.n]),
   decorate: () => decorate(),
+  scene: b => {
+    S.scene = +b.dataset.n;
+    save();
+    dress();
+    decorate(box.querySelector('[name=t]').value);
+  },
+  nextscene: () => {
+    S.scene = (S.scene + 1) % SCENE.length;
+    note(TUNE[(S.scene * 2) % 8], 0.6);
+    change();
+  },
+  pour: b => {
+    const d = open(viewDay);
+    poured = d.w || 0;
+    d.w = Math.min(poured + 1, 30);
+    note(TUNE[clamp(d.w - 1, 0, 7)], 0.4);
+    if (d.w === GLASSES) party(b, 2);
+    change();
+  },
+  sip: () => {
+    const d = open(viewDay);
+    poured = d.w || 0;
+    if (poured > 1) d.w = poured - 1;
+    else delete d.w;
+    change();
+  },
+  feel: b => {
+    const d = open(viewDay),
+      n = +b.dataset.n;
+    if (d.mo === n) delete d.mo;
+    else {
+      d.mo = n;
+      note(TUNE[n + 1], 0.4);
+    }
+    change();
+  },
+  newdream: () => (S.dreams.length >= MOST ? toast('The wall is full. Take one down first.') : dreamBox()),
+  dream: b => dreamBox(S.dreams.find(d => d.id === b.dataset.id)),
+  wish: b => {
+    putUp(...WISHES[b.dataset.n]);
+    change();
+  },
+  art: b => {
+    draft.art = +b.dataset.n;
+    draft.pic = null;
+    drawDraft();
+  },
+  deldream: () => {
+    const i = draft.id;
+    box.close();
+    remove('Poster taken down.', () => (S.dreams = S.dreams.filter(d => d.id !== i)));
+  },
+  // A dream that comes true is also a win, so it becomes a star and lights the day.
+  stamp: b => {
+    const d = S.dreams.find(d => d.id === b.dataset.id),
+      win = 'dream-' + d.id;
+    d.d = !d.d;
+    S.wins = S.wins.filter(w => w.id !== win);
+    if (d.d) {
+      S.wins.push({ id: win, d: today(), t: 'It came true: ' + d.t });
+      reward(b, today());
+      party(b, 3);
+    }
+    change();
+  },
   paint: b => {
     const typed = b.closest('form').t.value;
     S.paint = +b.dataset.n;
@@ -256,9 +327,7 @@ const ACT = {
   movein: () => {
     useMine();
     if (S.name) return ACT.enter();
-    show(
-      '<form data-form="name"><h2>Welcome home</h2><label>What should we call you?<input name="t" maxlength="24" placeholder="Your first name" autocomplete="given-name" autofocus></label><div class="row"><button class="go grow">Come in</button><button type="button" class="alt" data-act="skipname">Skip</button></div></form>',
-    );
+    askName();
   },
   skipname: () => {
     box.close();
@@ -285,8 +354,14 @@ const ACT = {
     } else leaveIntro();
   },
   mine: () => {
+    const first = !mine;
     useMine();
     go('building');
+    // Someone who came in through the example year hasn't been asked for a name yet.
+    if (first) {
+      ACT.enter();
+      askName();
+    }
   },
   intro: () => {
     box.close();
@@ -297,7 +372,7 @@ const ACT = {
   phone: phoneBox,
   copystay: async b => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(mine || S));
+      await navigator.clipboard.writeText(JSON.stringify(packed()));
       b.textContent = 'Copied. Now the next step';
     } catch {
       b.textContent = 'Copying was blocked';

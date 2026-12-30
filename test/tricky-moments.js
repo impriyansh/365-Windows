@@ -1,6 +1,8 @@
 // Checks the moments that are easy to get wrong: midnight, undo, two tabs, repeating plans and half-typed text.
-const { PAGE, ok } = require('./tools');
+const { FILE, ok } = require('./tools');
 const { chromium } = require('playwright');
+// A made-up web address. Tabs only share what they save when the page comes from a website, like the real one does.
+const PAGE = 'http://planner.test/';
 
 const empty = {
   v: 1,
@@ -29,6 +31,7 @@ const top = t => ({ top: [{ t, d: false }], ev: [], en: null, hab: {} });
       reducedMotion: 'reduce',
       ...more,
     });
+    await c.route(PAGE + '**', r => r.fulfill({ path: FILE, contentType: 'text/html' }));
     if (before) await c.addInitScript(before);
     else
       await c.addInitScript(

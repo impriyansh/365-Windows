@@ -5,6 +5,7 @@ const SET = {
     if (!v.trim()) open(viewDay).top[e.dataset.i].d = false;
   },
   energy: (e, v) => (open(viewDay).en = +v),
+  sleep: (e, v) => (open(viewDay).sl = +v),
   goalname: (e, v) => (goal().n = v),
   goalact: (e, v) => (goal().act = v.trim()),
   goalnum: (e, v) => {
@@ -52,6 +53,22 @@ const FORM = {
   },
   habit: f => {
     S.habits.push({ id: id(), n: f.t.value.trim() });
+  },
+  dream: f => {
+    const old = S.dreams.find(d => d.id === draft.id),
+      d = old || { id: draft.id, d: false };
+    d.t = f.t.value.trim();
+    d.art = draft.art;
+    if (!old) {
+      S.dreams.push(d);
+      note(659.25);
+    }
+    const had = picOf(d.id);
+    let good = true;
+    if (draft.pic && draft.pic !== had) good = keepPic(d.id, draft.pic);
+    if (!draft.pic && had) dropPic(d.id);
+    box.close();
+    if (!good) toast('There is no room left to save that photo. It will be gone when you close the page.');
   },
   win: f => {
     const w = { id: id(), d: today(), t: f.t.value.trim() };
@@ -120,12 +137,16 @@ const FORM = {
   },
   restore: async f => {
     const file = f.file.files[0];
-    let s = null;
+    let s = null,
+      raw = null;
     try {
-      s = tidy(JSON.parse(file ? await file.text() : f.text.value));
+      raw = JSON.parse(file ? await file.text() : f.text.value);
+      s = tidy(raw);
     } catch {}
     if (!s) return toastIn('That does not look like a planner copy.');
     box.close();
+    if (example) useMine();
+    if (!unpackPics(raw.pics)) setTimeout(() => toast('Your planner is back, but some photos did not fit.'), 100);
     if (!$('#intro').hidden) {
       mine = s;
       save0();
@@ -134,7 +155,6 @@ const FORM = {
       toast('Your planner is back.');
       return true;
     }
-    if (example) useMine();
     remove('Your planner is back.', () => {
       S = s;
       goalId = null;

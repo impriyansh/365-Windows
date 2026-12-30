@@ -16,6 +16,8 @@ const PAINT = [
   ['Plum', '#77509b', '#573873', '#301c43', '#442a5b'],
   ['Honey', '#a3690f', '#7b4d08', '#452a03', '#5c3905'],
 ];
+// What is behind the building. The first one follows the real time of day.
+const SCENE = ['City', 'Cherry blossom', 'By the sea', 'Lantern night', 'Snow day'];
 const STORE = '365-windows';
 // Guess the money sign and the first day of the week from the browser's language. Both can be changed in settings.
 const PLACE = (navigator.language || 'en-US').split('-').pop().toUpperCase();
@@ -42,6 +44,7 @@ const blank = () => ({
   at: 0,
   met: 0,
   paint: 0,
+  scene: 0,
   name: '',
   house: '',
   sound: true,
@@ -54,6 +57,7 @@ const blank = () => ({
   goals: [],
   habits: [],
   wins: [],
+  dreams: [],
   money: { budget: 2000, tank: { name: 'Rainy day', goal: 1000 }, log: [] },
 });
 const read = () => {
@@ -102,6 +106,9 @@ function tidy(s) {
         ...(d.rs && typeof d.rs === 'object' ? { rs: { ...d.rs } } : {}),
         en: d.en == null ? null : clamp(num(d.en), 0, 100),
         hab: d.hab && typeof d.hab === 'object' ? { ...d.hab } : {},
+        ...(num(d.w) > 0 ? { w: Math.round(clamp(num(d.w), 1, 30)) } : {}),
+        ...(d.sl != null ? { sl: Math.round(clamp(num(d.sl), 0, 12) * 2) / 2 } : {}),
+        ...([1, 2, 3, 4, 5].includes(d.mo) ? { mo: d.mo } : {}),
       };
   return {
     v: 1,
@@ -114,6 +121,7 @@ function tidy(s) {
     days,
     met: Math.max(0, num(s.met)),
     paint: PAINT[s.paint] ? +s.paint : 0,
+    scene: SCENE[s.scene] ? +s.scene : 0,
     name: String(s.name ?? '').slice(0, 24),
     house: String(s.house ?? '').slice(0, 24),
     settled: !!s.settled,
@@ -133,6 +141,14 @@ function tidy(s) {
     wins: list(s.wins)
       .filter(x => okDay(x.d))
       .map(x => ({ id: String(x.id || id()), d: x.d, t: String(x.t ?? '') })),
+    dreams: list(s.dreams)
+      .slice(0, 24)
+      .map(x => ({
+        id: String(x.id || id()),
+        t: String(x.t ?? '').slice(0, 60),
+        d: !!x.d,
+        art: Math.round(clamp(num(x.art), 0, 7)),
+      })),
     goals: list(s.goals).map(g => ({
       id: String(g.id || id()),
       n: String(g.n ?? ''),

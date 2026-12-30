@@ -12,11 +12,14 @@ It works on phones and computers. There is no account, no sign-up and nothing to
 
 ## What's inside
 
-- **Home.** Your building, a greeting, today's plan and your week. New neighbors move in as more windows light up.
+- **Home.** Your building, a greeting, today's plan and your week. New neighbors move in as more windows light up. Tap the
+  view button to put cherry blossom, the sea, a lantern night or snow behind the building.
 - **Today.** Three things that matter, a schedule, a place to empty your head, and a focus timer that looks like an
-  elevator.
+  elevator. Below it you can pour a glass of water, drag the moon for your sleep and tap how you feel.
 - **Goals.** Five short questions turn a wish into a SMART goal, then split it into small steps with dates.
-- **Habits.** A string of light bulbs, one for each day.
+- **Dreams.** A brick wall for posters of what you want from the year, with your own photos or ours. Stamp the ones that
+  come true.
+- **Habits.** A string of light bulbs, one for each day. Each habit also grows a plant on the roof.
 - **Money.** What you spent this month, your limit, and a savings tank on the roof that fills up.
 - **Wins.** Every good thing that happens becomes a star over your building.
 
@@ -29,9 +32,11 @@ in the box at the top.
   <img src="docs/phone-goals.png" width="260" alt="The Goals page on a phone">
 </p>
 
+![The dream wall in the example year](docs/dreams.png)
+
 ## Where your data goes
 
-Nowhere. Everything you type stays in your own browser, on your own device. That also means two things:
+Nowhere. Everything you type, and every photo you add, stays in your own browser, on your own device. That also means two things:
 
 - Clearing your browser data erases your planner. **Settings** can save a copy, and bring it back.
 - Your phone and your computer do not share a planner. Move it from one to the other with the same copy.

@@ -38,8 +38,8 @@ const DRAW = {
     const fill = clamp(saved() / S.money.tank.goal, 0, 1);
     return (
       hello(t, todo.filter(x => !x.d).length, next) +
-      `<div class="home ${woken ? '' : 'wake'}"><div><div class="house">
-  <div class="roof">${S.house ? `<div class="sign">${esc(S.house)}</div>` : ''}${S.wins
+      `<div class="home ${woken ? '' : 'wake'}"><div><div class="house ${S.habits.length ? 'grown' : ''}">
+  <div class="roof">${roofPlants()}${S.house ? `<div class="sign">${esc(S.house)}</div>` : ''}${S.wins
     .slice(-24)
     .map(
       (w, i) =>
@@ -113,7 +113,7 @@ const DRAW = {
   <ul class="dump">${S.dump.map(x => `<li data-dump="${esc(x.id)}"><span>${esc(x.t)}</span><button class="alt" data-act="plan" data-id="${esc(x.id)}">Plan it</button><button class="x" data-act="undump" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.t)}">×</button></li>`).join('') + (S.dump.length > 1 ? '<li class="pickone"><button class="alt" data-act="pickone">Can\'t choose? Pick one for me</button></li>' : '') || '<li style="background:none;padding:0;cursor:auto"><span class="soft">Drag it into the day, or press Plan it.</span></li>'}</ul></section></div>
   <div class="stack side"><section class="card"><h2>Energy</h2><input type="range" min="0" max="100" data-set="energy" data-k="energy" value="${d.en ?? 50}" aria-label="Energy"><p class="soft" id="mood">${mood}</p></section>
   <section class="card"><h2>Focus elevator</h2><div class="lift"><div class="shaft" aria-hidden="true"><i id="rope"></i><b id="cab"></b></div><div class="stackb"><div class="num" id="clock"></div><button class="go" data-act="timer" id="timerGo"></button><button class="alt" data-act="timerset" data-n="25">Start over</button></div></div>
-  <div class="chips" style="margin-top:12px">${[10, 25, 50].map(n => `<button class="alt grow" data-act="timerset" data-n="${n}" aria-pressed="${T.len === n * 60}">${n} min</button>`).join('')}</div><p class="soft" style="margin-top:10px">Phone down until it reaches the ground floor.</p></section></div></div>`
+  <div class="chips" style="margin-top:12px">${[10, 25, 50].map(n => `<button class="alt grow" data-act="timerset" data-n="${n}" aria-pressed="${T.len === n * 60}">${n} min</button>`).join('')}</div><p class="soft" style="margin-top:10px">Phone down until it reaches the ground floor.</p></section></div></div>${checkIn(k)}`
     );
   },
   goals() {
@@ -222,7 +222,7 @@ const DRAW = {
           })
           .join('')}</section>`
       : ''
-  }</div>`
+  }${gardenCard()}</div>`
     );
   },
   money() {

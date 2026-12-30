@@ -14,7 +14,7 @@ function needsCopy() {
 }
 async function backup() {
   const name = `365-windows-${key(new Date())}`,
-    data = JSON.stringify(mine || S, null, 1);
+    data = JSON.stringify(packed(), null, 1);
   try {
     if (window.claude?.use) {
       if (!downloads) return toastBox('Saving a file is not available here. Use Copy as text.');
@@ -41,7 +41,7 @@ async function backup() {
 }
 async function copy() {
   try {
-    await navigator.clipboard.writeText(JSON.stringify(mine || S));
+    await navigator.clipboard.writeText(JSON.stringify(packed()));
     copied();
     toastBox('Copied. Paste it somewhere safe.');
     if (page === 'building') render();

@@ -3,6 +3,10 @@ const PAGES = {
   building: ['Home', '<path d="M5 21V4h14v17M3 21h18M9 8h1m4 0h1M9 12h1m4 0h1M10 21v-4h4v4"/>'],
   today: ['Today', '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/>'],
   goals: ['Goals', '<path d="M3 20h5v-5h5v-5h5V5h3"/>'],
+  dreams: [
+    'Dreams',
+    '<rect x="3" y="4" width="18" height="15" rx="1.500"/><path d="m3 15 5-5 4 4 3-3 6 5"/><circle cx="15.500" cy="8.500" r="1.200"/>',
+  ],
   habits: [
     'Habits',
     '<path d="M9 18h6m-5 3h4M8.500 14.500a6 6 0 1 1 7 0c-.6.500-.8 1-.8 1.700H9.300c0-.7-.2-1.200-.8-1.700z"/>',
