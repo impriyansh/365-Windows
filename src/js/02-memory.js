@@ -158,6 +158,7 @@ function tidy(s) {
       to: num(g.to, 10),
       unit: String(g.unit ?? '').slice(0, 20),
       why: String(g.why ?? ''),
+      help: String(g.help ?? ''),
       act: String(g.act ?? ''),
       feel: ['easy', 'stretch'].includes(g.feel) ? g.feel : '',
       on: okDay(g.on) ? g.on : YEAR + '-01-01',

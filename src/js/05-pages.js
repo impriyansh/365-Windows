@@ -128,7 +128,7 @@ const DRAW = {
       const smart = `<div class="smart">${SMART.map(([l, w], i) => `<button data-act="smart" data-n="${i}" class="${has(g, i) ? 'on' : ''}" aria-label="${w}, ${has(g, i) ? 'done' : 'missing'}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>`;
       const miss = SMART.findIndex((x, i) => !has(g, i));
       const top = `<div class="row" style="flex-wrap:nowrap"><input class="title grow" data-set="goalname" data-k="goalname" value="${esc(g.n)}" maxlength="80" aria-label="Goal name"><button class="alt" data-act="delgoal">Delete</button></div>
-    ${g.why ? `<p class="why">Because ${esc(lower(g.why))}</p>` : ''}${smart}${miss >= 0 ? `<p class="soft nudge">${SMART[miss][2]} <button data-act="smart" data-n="${miss}">Add it</button></p>` : ''}`;
+    ${g.why ? `<p class="why">Because ${esc(lower(g.why))}</p>` : ''}${g.help ? `<p class="soft">What helps: ${esc(g.help)}</p>` : ''}${smart}${miss >= 0 ? `<p class="soft nudge">${SMART[miss][2]} <button data-act="smart" data-n="${miss}">Add it</button></p>` : ''}`;
       const late = end < t && !over;
       const status = over
         ? '<b class="flag good">You made it</b>'

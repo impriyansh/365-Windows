@@ -69,7 +69,8 @@ npm test
 ```
 
 The tests open the planner in a real browser and use it like a person would: typing, ticking, dragging, copying it to
-another device, going offline, and trying nine screen sizes.
+another device, going offline, and trying nine screen sizes. One of them clicks and types at
+random and checks that nothing on the page stops making sense.
 
 ## How the code is laid out
 

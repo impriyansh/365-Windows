@@ -278,7 +278,10 @@ const U = PAGE;
   ok('R lights up while you type', (await on()) === 'SMRT', await on());
   ok('and its hint goes', !(await p.isVisible('dialog .lit-hint')));
   await tab(2);
-  ok('A says how to light it', (await p.textContent('dialog .lit-hint')) === 'Pick one to light up the A.');
+  ok(
+    'A says how to light it',
+    (await p.textContent('dialog .lit-hint')) === 'Pick one, or write what will help, to light up the A.',
+  );
   await p.click('dialog [data-n=much]');
   ok('too much leaves A gray', (await on()) === 'SMRT', await on());
   await p.click('dialog [data-n=easy]');

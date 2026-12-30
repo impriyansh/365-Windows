@@ -153,6 +153,11 @@ const ACT = {
     Object.assign(W, useIdea(IDEAS[b.dataset.n]));
     smartBox();
   },
+  smartsteps: () => {
+    keepSmart();
+    W.steps = W.idea.steps;
+    smartBox();
+  },
   smartfeel: b => {
     keepSmart();
     W.feel = b.dataset.n;

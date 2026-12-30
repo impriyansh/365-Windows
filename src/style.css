@@ -1449,6 +1449,17 @@ ul {
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 12px;
 }
+.with-date {
+  grid-template-columns: 1fr 1fr 1.35fr;
+}
+@media (max-width: 480px) {
+  .with-date {
+    grid-template-columns: 1fr 1fr;
+  }
+  .with-date label:last-child {
+    grid-column: 1/-1;
+  }
+}
 .title {
   font:
     750 28px/1.1 Signs,

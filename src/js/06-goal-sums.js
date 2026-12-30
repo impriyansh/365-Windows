@@ -69,10 +69,13 @@ const says = g =>
     : `${short(g.now)} of ${short(g.to)}${g.unit ? ' ' + esc(g.unit) : ''}`;
 // When a target changes from 12 to 9, "Read 12 books" becomes "Read 9 books" too.
 const retarget = (g, to) => {
-  const old = String(g.to),
-    n = String(to);
-  if (old !== '' && n !== '' && old !== n)
-    g.n = g.n.replace(new RegExp('(^|\\D)' + old.replace('.', '\\.') + '(?!\\d)'), (m, a) => a + n);
+  let done = false;
+  if (g.to !== '' && to !== '' && g.to !== to)
+    g.n = g.n.replace(/\d[\d,]*(\.\d+)?/g, x => {
+      if (done || +x.replace(/,/g, '') !== +g.to) return x;
+      done = true;
+      return x.includes(',') ? to.toLocaleString('en-US') : String(to);
+    });
   g.to = to;
 };
 const spent = g => clamp(daysTo(g.on, today()) / Math.max(1, daysTo(g.on, due(g))), 0, 1); // how much of the time has gone, 0 to 1
@@ -81,7 +84,7 @@ const has = (g, i) =>
   [
     g.n.trim().length > 2,
     g.type === 'steps' ? g.steps.length > 0 : g.to !== g.from,
-    !!g.feel && g.feel !== 'much',
+    g.feel !== 'much' && !!(g.feel || (g.help || '').trim()),
     !!g.why.trim(),
     !!g.by,
   ][i];

@@ -8,8 +8,10 @@ const { chromium } = require('playwright');
     p = await c.newPage();
   p.on('pageerror', e => ok('no page errors', false, e.message));
   await p.clock.setFixedTime(new Date('2026-12-29T18:00:00Z'));
-  await p.addInitScript(() =>
-    localStorage.setItem('365-windows', JSON.stringify({ v: 1, name: 'Sam', settled: true, moved: true })),
+  await p.addInitScript(
+    () =>
+      localStorage.getItem('365-windows') ||
+      localStorage.setItem('365-windows', JSON.stringify({ v: 1, name: 'Sam', settled: true, moved: true })),
   );
   await p.goto(PAGE + '#goals');
   const tab = n => p.click(`dialog [data-act=smartgo][data-n="${n}"]`);
@@ -79,11 +81,79 @@ const { chromium } = require('playwright');
   ok('your own first move stays', (await p.inputValue('dialog [name=act]')) === 'Buy shoes');
   await tab(2);
   ok('no number, no made-up pace', (await p.textContent('.pace-line')).startsWith('Add a number'));
+  // A goal of your own can be finished from Achievable: number, unit, date and your own words are all there.
+  await p.fill('dialog [name=to]', '365');
+  await p.fill('dialog [name=unit]', 'miles');
+  ok(
+    'the pace shows while you type',
+    /mile/.test(await p.textContent('.pace-line')),
+    await p.textContent('.pace-line'),
+  );
+  await p.fill('dialog [name=help]', 'Sam runs with me');
+  ok('your own words light the A', (await p.locator('dialog .smart .on b').allTextContents()).includes('A'));
+  await tab(1);
+  ok('Measurable has the same number', (await p.inputValue('dialog [name=to]')) === '365');
+  await tab(4);
+  await p.click('dialog .go.grow');
+  const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('365-windows')).goals[0]);
+  ok('it is all saved', saved.to === 365 && saved.unit === 'miles' && saved.help === 'Sam runs with me', saved);
+  ok('and shown on the goal', (await p.textContent('main')).includes('What helps: Sam runs with me'));
+  await p.reload();
+  ok('and still there after a reload', (await p.textContent('main')).includes('What helps'));
+  // Steps can be written there too.
+  await start();
+  await p.fill('dialog [name=n]', 'Move house');
+  await tab(1);
+  await p.click('dialog [data-act=smarttype][data-n=steps]');
+  await tab(2);
+  await p.fill('dialog [name=steps]', 'Find a place\nPack');
+  ok(
+    'steps give a pace too',
+    /step/.test(await p.textContent('.pace-line')) && !/Write/.test(await p.textContent('.pace-line')),
+  );
+  // Straight to Achievable on an empty goal: it asks for the number, not for a date that is already fine.
+  await p.keyboard.press('Escape');
+  await start();
+  await tab(2);
+  const empty = await p.innerText('dialog');
+  ok(
+    'an empty goal asks for a number',
+    /Add a number to see the pace/.test(empty) && !/date after today|will\.\.\./.test(empty),
+    empty,
+  );
   // Going from one idea to another only shows the last one.
   await tab(0);
   await p.click('dialog [data-act=smartidea][data-n="4"]');
   await p.click('dialog [data-act=smartidea][data-n="1"]');
   await tab(1);
   ok('the last idea wins', (await p.inputValue('dialog [name=unit]')) === 'miles');
+
+  // An idea's steps are only examples: gray, gone when you type, and never saved unless you ask for them.
+  await p.keyboard.press('Escape');
+  await start(4);
+  await tab(1);
+  const box = p.locator('dialog [name=steps]');
+  ok('the steps box starts empty', (await box.inputValue()) === '');
+  ok('with the examples in gray', (await box.getAttribute('placeholder')).startsWith('Pick the place\nSet the budget'));
+  await p.click('dialog .go.grow');
+  ok('examples do not count as your steps', (await p.textContent('.err')) === 'Add at least one step.');
+  await box.fill('Ask Mia where to go');
+  ok('the button goes when you type', !(await p.isVisible('dialog .use-steps')));
+  await tab(4);
+  ok('the first move is an example too', (await p.inputValue('dialog [name=act]')) === '');
+  await tab(1);
+  ok('your steps stay', (await box.inputValue()) === 'Ask Mia where to go');
+  await box.fill('');
+  await p.click('dialog .use-steps');
+  ok('one press uses the examples', (await box.inputValue()).split('\n').length === 5);
+  await box.fill('Ask Mia where to go');
+  await tab(4);
+  await p.click('dialog .go.grow');
+  const trip = await p.evaluate(() => JSON.parse(localStorage.getItem('365-windows')).goals.at(-1));
+  ok(
+    'only your own words are saved',
+    trip.steps.map(x => x.t).join() === 'Ask Mia where to go' && trip.act === '',
+    trip,
+  );
   await b.close();
 })();
