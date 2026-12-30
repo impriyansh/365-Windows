@@ -48,8 +48,14 @@ const sv = http
   };
   let p = await mk({}, clip);
   await p.goto(U);
-  await p.waitForTimeout(400);
+  await p.waitForSelector('dialog .homestep.first');
+  ok('iPhone is asked on the first visit', (await p.textContent('dialog')).includes('Add to Home Screen'));
+  ok('nothing to carry over yet', !(await p.textContent('dialog')).includes('Copy my planner'));
   await p.screenshot({ path: 'q0.png' });
+  await p.tap('dialog .row [data-act=close]');
+  await p.reload();
+  await p.waitForTimeout(1500);
+  ok('asked only once', !(await p.locator('dialog[open]').count()));
   await p.tap('[data-act=movein]');
   await p.tap('[data-act=skipname]');
   await p.waitForTimeout(500);
@@ -87,6 +93,7 @@ const sv = http
       (await q.evaluate(() => JSON.parse(localStorage['365-windows']).wins[0].t)) == 'phone win',
   );
   await q.tap('#openSettings');
+  ok('installed app is not asked', !(await q.evaluate(() => localStorage['365-offered'])));
   ok('no install button once installed', (await q.locator('[data-act=phone]').count()) == 0);
   await q.reload();
   ok('still there after reload', await q.isHidden('#intro'));
@@ -107,9 +114,31 @@ const sv = http
   let i = await mk({ userAgent: devices['iPhone 13'].userAgent + ' Instagram 400.0' });
   await i.goto(U);
   ok('Instagram note', await i.isVisible('#inapp'));
+  await i.waitForTimeout(1200);
+  ok('not asked inside Instagram', !(await i.locator('dialog[open]').count()));
   await i.screenshot({ path: 'q3.png' });
+  // someone quick: the offer waits until the name question is answered
+  let f = await mk({ ...devices['Pixel 7'] });
+  await f.goto(U);
+  await f.evaluate(() => document.querySelector('[data-act=movein]').click());
+  await f.waitForTimeout(1500);
+  ok('offer waits for the name question', (await f.locator('dialog .homestep').count()) == 0);
+  await f.tap('[data-act=skipname]');
+  await f.waitForSelector('dialog .homestep.first');
+  ok('offer comes after the name question', true);
+  await f.evaluate(() => {
+    const e = new Event('beforeinstallprompt');
+    e.prompt = async () => {
+      window.__p = 1;
+    };
+    dispatchEvent(e);
+  });
+  await f.tap('dialog [data-act=install]');
+  ok('steps turn into one button', await f.evaluate(() => window.__p == 1));
   let a = await mk({ ...devices['Pixel 7'] });
   await a.goto(U);
+  await a.waitForSelector('dialog .homestep.first');
+  await a.tap('dialog .row [data-act=close]');
   await a.tap('[data-act=movein]');
   await a.tap('[data-act=skipname]');
   await a.waitForTimeout(400);
@@ -138,7 +167,7 @@ const sv = http
   await d.goto(U);
   await d.click('[data-act=movein]');
   await d.click('[data-act=skipname]');
-  await d.waitForTimeout(400);
+  await d.waitForTimeout(1500);
   ok('laptop not nagged', !(await d.locator('dialog[open]').count()));
   const cdp = await a.context().newCDPSession(a);
   const m = await cdp.send('Page.getInstallabilityErrors');

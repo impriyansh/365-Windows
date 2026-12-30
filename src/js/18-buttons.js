@@ -389,7 +389,7 @@ const ACT = {
   },
   backup,
   copy,
-  phone: phoneBox,
+  phone: () => phoneBox(),
   copystay: async b => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(packed()));
