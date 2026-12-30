@@ -130,7 +130,8 @@ const ACT = {
     render();
     if (innerWidth < 760) $('.two>.card').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   },
-  newgoal: () => startSmart({}),
+  newgoal: () => newSmart(),
+  smartfresh: () => startSmart({}),
   idea: b => startSmart(useIdea(IDEAS[b.dataset.n])),
   smart: b => {
     const g = goal();
@@ -348,6 +349,7 @@ const ACT = {
     render();
   },
   peek: () => {
+    halfGoal = null;
     box.close();
     S = lived();
     example = true;
@@ -360,6 +362,7 @@ const ACT = {
     } else leaveIntro();
   },
   mine: () => {
+    halfGoal = null;
     const first = !mine;
     useMine();
     go('building');
@@ -401,6 +404,7 @@ const ACT = {
       '<h2>Start over?</h2><p style="margin:12px 0 18px">This clears your whole planner: days, goals, habits, money and wins.</p><div class="row"><button class="go grow" data-act="wipeyes">Clear it all</button><button class="alt" data-act="close">Keep it</button></div>',
     ),
   wipeyes: () => {
+    halfGoal = null;
     box.close();
     remove('All clear.', () => {
       S = blank();

@@ -48,8 +48,11 @@ function remove(msg, fn) {
   });
 }
 const box = $('#box');
+// Every pop-up gets an x in the corner, unless it brings its own.
 const show = html => {
-  box.innerHTML = html;
+  box.innerHTML = html.includes('class="x" data-act="close"')
+    ? html
+    : html + '<button type="button" class="x shut" data-act="close" aria-label="Close">×</button>';
   if (!box.open) box.showModal();
 };
 // A tap on the dark area closes a pop-up, but only when the tap also started there.
@@ -69,6 +72,9 @@ const freshStrip = () => {
   b.style.backgroundColor = getComputedStyle(b).backgroundColor.replace(/\d+(?=\)$)/, n => +n + 1);
   requestAnimationFrame(() => requestAnimationFrame(skyTop));
 };
+box.addEventListener('close', () => {
+  if (!box.open) leaveSmart();
+});
 box.addEventListener('close', () => setTimeout(freshStrip, 350));
 // Blue rings are for people who use the Tab key, not for taps.
 addEventListener('pointerdown', () => document.documentElement.classList.add('taps'), true);

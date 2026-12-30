@@ -1,5 +1,6 @@
 /* ---------- The goal builder: five questions, one at a time ---------- */
 let W = null;
+let halfGoal = null; // a new goal that was closed halfway, so nothing typed gets lost
 const lessOf = w => {
   const n = +w.from + (w.to - w.from) * 0.75;
   return Math.abs(w.to - w.from) >= 8 ? Math.round(n) : Math.round(n * 10) / 10;
@@ -174,7 +175,7 @@ function smartBox() {
     `<h2>Lock in the date and a first move</h2><label>Finish by<input name="by" type="date" value="${v('by')}" required></label><div class="chips">${ends.map(([w, d]) => `<button type="button" class="alt" data-act="smartby" data-d="${d}" aria-pressed="${W.by === d}">${w}</button>`).join('')}</div><label>One small thing you can do this week<input name="act" maxlength="100" value="${v('act')}" placeholder="${esc(W.idea?.act || 'The easiest first step')}"></label>`,
   ];
   show(
-    `<form data-form="smart" novalidate><div class="smart small">${SMART.map(([l, w], n) => `<button type="button" data-act="smartgo" data-n="${n}" class="${lit(g, n) ? 'on' : ''} ${n === i ? 'here' : ''}" ${n === i ? 'aria-current="step"' : ''} aria-label="${w}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>${panes[i]}<p class="soft lit-hint">${litHint(g)}</p><p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,
+    `<form data-form="smart" novalidate><p class="soft smart-top">${W.edit ? 'Change this goal' : 'New goal'}${W.back ? '<button type="button" class="fresh" data-act="smartfresh">Start fresh</button>' : ''}</p><div class="smart small">${SMART.map(([l, w], n) => `<button type="button" data-act="smartgo" data-n="${n}" class="${lit(g, n) ? 'on' : ''} ${n === i ? 'here' : ''}" ${n === i ? 'aria-current="step"' : ''} aria-label="${w}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>${panes[i]}<p class="soft lit-hint">${litHint(g)}</p><p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,
   );
   box.querySelector('[autofocus]')?.focus();
 }
@@ -195,6 +196,19 @@ function jumpSmart(to) {
   keepSmart();
   W.far = Math.max(W.far || 0, W.at, to);
   W.at = to;
+  smartBox();
+}
+// Closing a new goal halfway keeps it. "Add a goal" then opens it again where you left off.
+function leaveSmart() {
+  if (!W) return;
+  keepSmart();
+  if (!W.edit && (W.n.trim() || W.why.trim() || W.steps.trim() || W.to !== '')) halfGoal = { ...W, back: true };
+  W = null;
+}
+function newSmart() {
+  if (!halfGoal) return startSmart({});
+  W = halfGoal;
+  halfGoal = null;
   smartBox();
 }
 function nextSmart() {

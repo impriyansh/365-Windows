@@ -17,6 +17,7 @@ const { chromium } = require('playwright');
   const tab = n => p.click(`dialog [data-act=smartgo][data-n="${n}"]`);
   const start = async idea => {
     await p.locator('main [data-act=newgoal]:visible').first().click();
+    if (await p.isVisible('dialog .fresh')) await p.click('dialog .fresh');
     if (idea != null) await p.click(`dialog [data-act=smartidea][data-n="${idea}"]`);
   };
   // Everything a person can read on the four questions after the name, hints included.
@@ -155,5 +156,47 @@ const { chromium } = require('playwright');
     trip.steps.map(x => x.t).join() === 'Ask Mia where to go' && trip.act === '',
     trip,
   );
+  // The x in the corner is there on every question, and it closes without saving.
+  const count = () => p.evaluate(() => JSON.parse(localStorage.getItem('365-windows')).goals.length);
+  const before = await count();
+  for (const n of [0, 1, 2, 3, 4]) {
+    await start(1);
+    await tab(n);
+    await p.click('dialog [aria-label=Close]');
+    ok(`the x closes question ${n + 1}`, !(await p.isVisible('dialog')) && (await count()) === before);
+  }
+  // Closing halfway keeps what you typed, whichever way you close it.
+  for (const [how, close] of [
+    ['the x', () => p.click('dialog [aria-label=Close]')],
+    ['Escape', () => p.keyboard.press('Escape')],
+    ['a click outside', () => p.mouse.click(5, 5)],
+  ]) {
+    await start();
+    await p.fill('dialog [name=n]', 'Run 100 miles');
+    await tab(3);
+    await p.fill('dialog [name=why]', 'It clears my head');
+    await close();
+    await p.locator('main [data-act=newgoal]:visible').first().click();
+    ok(`${how} keeps your place`, (await p.inputValue('dialog [name=why]')) === 'It clears my head');
+    await tab(1);
+    ok('and the rest', (await p.inputValue('dialog [name=to]')) === '100');
+    await p.keyboard.press('Escape');
+  }
+  await p.locator('main [data-act=newgoal]:visible').first().click();
+  await p.click('dialog .fresh');
+  ok('Start fresh is empty', (await p.inputValue('dialog [name=n]')) === '');
+  await p.keyboard.press('Escape');
+  await p.locator('main [data-act=newgoal]:visible').first().click();
+  ok('an empty goal is not kept', !(await p.isVisible('dialog .fresh')));
+  await p.keyboard.press('Escape');
+  await p.locator('main [data-act=smart]').first().click();
+  await p.fill('dialog [name=n]', 'Oops');
+  await p.click('dialog [aria-label=Close]');
+  await start();
+  ok(
+    'closing a change changes nothing',
+    (await p.inputValue('dialog [name=n]')) === '' && !(await p.textContent('main')).includes('Oops'),
+  );
+  ok('none of it was saved as a goal', (await count()) === before);
   await b.close();
 })();

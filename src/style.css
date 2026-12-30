@@ -1743,6 +1743,26 @@ dialog {
   color: var(--ink);
   box-shadow: 0 20px 60px #0006;
 }
+.shut {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 44px;
+  font-size: 24px;
+}
+/* Keeps long headings clear of the x. */
+dialog:has(.shut) :is(h2, .quote, .smart-top):first-child {
+  padding-right: 36px;
+}
+.fresh {
+  margin-left: 12px;
+  color: #0b5a66;
+  font-weight: 650;
+  text-decoration: underline;
+}
+.smart-top + .smart {
+  margin-top: 0;
+}
 dialog::backdrop {
   background: #0c2c33a6;
 }

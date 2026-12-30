@@ -114,6 +114,8 @@ const TITLES = [
           val = n => d?.querySelector(`[name=${n}]`)?.value;
         return {
           all: document.body.innerText + [...document.querySelectorAll('input')].map(e => ' ' + e.value).join(''),
+          open: !!d,
+          shut: d?.querySelectorAll('.x[data-act=close]').length,
           smart: !!d?.querySelector('[data-form=smart]'),
           title: d?.querySelector('h2')?.textContent || '',
           here: [...(d?.querySelectorAll('.smart button') || [])].findIndex(e => e.classList.contains('here')),
@@ -126,6 +128,7 @@ const TITLES = [
       });
       const bad = now.all.match(/\b(undefined|NaN|Infinity|\[object)\b/);
       if (bad) wrong.push(`the page says ${bad[0]}`);
+      if (now.open && now.shut !== 1) wrong.push(`this pop-up has ${now.shut} close buttons`);
       if (now.wide > 1) wrong.push(`the page is ${now.wide} px too wide`);
       if (now.smart) {
         if (x.act === 'smartgo' && did.at(-1).startsWith('click') && now.here !== +x.n)

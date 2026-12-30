@@ -263,6 +263,7 @@ const U = PAGE;
   await p.keyboard.press('Escape');
   // Changing the number in the name changes the target too, and nothing makes you say how the pace feels.
   await p.locator('main [data-act=newgoal]:visible >> nth=0').click();
+  await p.click('dialog .fresh'); // the goal closed just now is still here
   await p.click('[data-act=smartidea][data-n="1"]');
   await p.fill('dialog [name=n]', 'Walk 500 miles');
   await nx();
