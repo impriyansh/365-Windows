@@ -1,0 +1,52 @@
+/* ---------- Keeping it on a phone ---------- */
+// These only matter on the public web page. Inside Claude, or opened as a file, there is nothing to install.
+const WEB = !window.claude && /^https?:$/.test(location.protocol),
+  UA = navigator.userAgent;
+const IPHONE = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1),
+  INAPP = /Instagram|FBAN|FBAV|Threads|Barcelona/.test(UA);
+const INSTALLED = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installAsk = null; // Chrome hands us its own install button
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installAsk = e;
+});
+function phoneBox() {
+  // Has anything been written down yet? On iPhone the home screen app starts empty, so it has to be carried over.
+  const has =
+    !example &&
+    !!mine &&
+    mine.goals.length +
+      mine.habits.length +
+      mine.dump.length +
+      mine.wins.length +
+      mine.money.log.length +
+      Object.keys(mine.days).length >
+      0;
+  const steps = INAPP
+    ? [
+        'Tap the three dots at the top of this screen.',
+        `Choose <b>Open in external browser</b>.`,
+        'Then add it to your home screen from there.',
+      ]
+    : IPHONE
+      ? [
+          ...(has ? ['Tap <b>Copy my planner</b> below. The new app starts empty, so you will bring this along.'] : []),
+          'Tap <b>Share</b>. If you do not see it, tap the small icon in the address bar or the three dots, and it is in there.',
+          'Tap <b>Add to Home Screen</b>. If it is not in the list, tap <b>View More</b> first.',
+          'Leave <b>Open as Web App</b> on if you see it, then tap <b>Add</b>.',
+          has
+            ? 'Open the new icon, choose <b>I have a copy</b> and paste.'
+            : 'Open it from the new icon and plan there from now on.',
+        ]
+      : [
+          'Open the browser menu, the three dots.',
+          'Choose <b>Add to Home screen</b> or <b>Install</b>.',
+          'Open it from the new icon. Your planner comes along.',
+        ];
+  show(
+    `<div class="set"><h2>Keep it on your home screen</h2><p>It opens like an app, with its own icon, and works without internet.</p>${installAsk && !INAPP ? '' : `<ol class="how">${steps.map(x => `<li>${x}</li>`).join('')}</ol>`}<div class="row">${installAsk && !INAPP ? '<button class="go grow" data-act="install">Add it now</button>' : IPHONE && has && !INAPP ? '<button class="go grow" data-act="copystay">Copy my planner</button>' : ''}<button class="alt ${installAsk || (IPHONE && has) ? '' : 'grow'}" data-act="close">${has ? 'Close' : 'Got it'}</button></div></div>`,
+  );
+}
+if (WEB && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // makes it work offline
+$('#haveCopy').hidden = !(WEB || location.protocol === 'file:');
+$('#inapp').hidden = !(WEB && INAPP);

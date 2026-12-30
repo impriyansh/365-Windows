@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <!--HEAD-->
+    <title>365 Windows planner</title>
+    <meta
+      name="claude:search"
+      content="A 2027 planner drawn as an apartment building with 365 windows, one for each day and one floor for each month. Finishing things lights the day's window. It has a day schedule, brain dump, focus timer, goals, habit tracker, monthly money and savings, and a sky of small wins. Teal evening sky, brick building, yellow windows. Also: digital planner, life dashboard, habit tracker, year in pixels."
+    />
+    <style>
+      /*FONTS*/
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="specks"></div>
+      <svg class="cloud a" viewBox="0 0 200 60">
+        <path
+          d="M10 60a22 22 0 0 1 20-31 34 34 0 0 1 62-10 28 28 0 0 1 46 12 20 20 0 0 1 36 10 14 14 0 0 1 14 19z"
+        /></svg
+      ><svg class="cloud b" viewBox="0 0 200 60">
+        <path d="M6 60a18 18 0 0 1 24-22 30 30 0 0 1 54-8 38 38 0 0 1 66 4 24 24 0 0 1 42 26z" /></svg
+      ><svg class="cloud c" viewBox="0 0 200 60">
+        <path d="M10 60a22 22 0 0 1 20-31 34 34 0 0 1 62-10 28 28 0 0 1 46 12 20 20 0 0 1 36 10 14 14 0 0 1 14 19z" />
+      </svg>
+      <svg class="far" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice">
+        <path
+          d="M0 300V170h70v-40h60v70h50V90h26V70h18v20h26v130h60v-70h90v50h40V60l30-26 30 26v160h70v-90h80v50h60V110h110v80h40v-60h50V50h12V20h6v30h12v150h70v-70h90v40h50V80h70v110h60v-50h80v160z"
+        />
+      </svg>
+      <svg class="near" viewBox="0 0 1440 200" preserveAspectRatio="xMidYMax slice">
+        <path
+          d="M0 200V110h90V80h80v60h60V60h110v70h80V90h50v60h100v-40h60v30h200v-20h90v20h70V70h100v60h70V90h90v50h80v-40h110v100z"
+        />
+      </svg>
+    </div>
+
+    <header class="bar">
+      <a class="mark" href="#building" aria-label="365 Windows, go to the building"><b>365</b> Windows</a>
+      <form id="quick" autocomplete="off">
+        <label class="hide" for="quickText">Add anything</label>
+        <input id="quickText" maxlength="160" placeholder="Try: dentist friday 3pm" />
+        <button class="go">Add</button>
+        <output id="quickHint" hidden></output>
+      </form>
+      <a class="chip" id="miniTimer" href="#today" hidden></a>
+      <button class="round" id="sound" data-act="sound"></button>
+      <button class="round" id="openSettings" aria-label="Settings and backup">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 7h9m5 0h2M4 17h2m5 0h9" />
+          <circle cx="15.500" cy="7" r="2.500" />
+          <circle cx="8.500" cy="17" r="2.500" />
+        </svg>
+      </button>
+      <claude-share></claude-share>
+    </header>
+    <div id="example" class="note" hidden>
+      <span>Example year, set to June 18.</span><button class="go" data-act="mine">Start mine</button>
+    </div>
+
+    <nav id="nav" aria-label="Pages"></nav>
+    <main id="main"></main>
+
+    <div id="toast" role="status" hidden></div>
+    <div id="inapp" hidden>
+      <span><b>Open this in your browser to keep it.</b> Tap the three dots, then Open in external browser.</span>
+    </div>
+    <dialog id="box"></dialog>
+
+    <div id="intro" hidden>
+      <canvas id="tiles" aria-hidden="true"></canvas>
+      <div class="hello">
+        <h1>365 windows. Light one&nbsp;a&nbsp;day.</h1>
+        <p>Your 2027 is a building. Finish something and that day's window comes on.</p>
+        <div class="row">
+          <button class="big" data-act="movein">Move in</button
+          ><button class="big ghost" data-act="peek">See a lived-in year</button>
+        </div>
+        <button id="haveCopy" class="link" data-act="restore" hidden>I have a copy</button>
+      </div>
+    </div>
+    <script>
+      /*JS*/
+    </script>
+  </body>
+</html>
