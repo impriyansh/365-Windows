@@ -34,7 +34,7 @@ const { chromium, devices } = require('playwright');
   await small('name');
   await p.fill('dialog [name=t]', 'Sam');
   await p.tap('dialog .go');
-  for (const h of ['building', 'today', 'goals', 'habits', 'money', 'wins']) {
+  for (const h of ['building', 'today', 'goals', 'dreams', 'habits', 'money', 'wins']) {
     await p.tap(`#nav a[href="#${h}"]`);
     await p.waitForTimeout(80);
     await small(h);

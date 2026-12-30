@@ -5,7 +5,12 @@ const SET = {
     if (!v.trim()) open(viewDay).top[e.dataset.i].d = false;
   },
   energy: (e, v) => (open(viewDay).en = +v),
-  goalname: (e, v) => (goal().n = v),
+  sleep: (e, v) => (open(viewDay).sl = +v),
+  goalname: (e, v) => {
+    const g = goal();
+    if (g.type !== 'steps') g.to = aimFrom(g.n, v, g.to, g.unit);
+    g.n = v;
+  },
   goalact: (e, v) => (goal().act = v.trim()),
   goalnum: (e, v) => {
     if (v !== '' && Number.isFinite(+v)) {
@@ -53,6 +58,22 @@ const FORM = {
   habit: f => {
     S.habits.push({ id: id(), n: f.t.value.trim() });
   },
+  dream: f => {
+    const old = S.dreams.find(d => d.id === draft.id),
+      d = old || { id: draft.id, d: false };
+    d.t = f.t.value.trim();
+    d.art = draft.art;
+    if (!old) {
+      S.dreams.push(d);
+      note(659.25);
+    }
+    const had = picOf(d.id);
+    let good = true;
+    if (draft.pic && draft.pic !== had) good = keepPic(d.id, draft.pic);
+    if (!draft.pic && had) dropPic(d.id);
+    box.close();
+    if (!good) toast('There is no room left to save that photo. It will be gone when you close the page.');
+  },
   win: f => {
     const w = { id: id(), d: today(), t: f.t.value.trim() };
     S.wins.push(w);
@@ -74,6 +95,7 @@ const FORM = {
   name: f => {
     S.name = f.t.value.trim();
     box.close();
+    toTop();
     if (!$('#intro').hidden) {
       save();
       ACT.enter();
@@ -120,12 +142,18 @@ const FORM = {
   },
   restore: async f => {
     const file = f.file.files[0];
-    let s = null;
+    let s = null,
+      raw = null;
     try {
-      s = tidy(JSON.parse(file ? await file.text() : f.text.value));
+      raw = JSON.parse(file ? await file.text() : f.text.value);
+      s = tidy(raw);
     } catch {}
     if (!s) return toastIn('That does not look like a planner copy.');
     box.close();
+    if (example) useMine();
+    const had = Object.keys(raw.pics || {}).map(i => [i, picOf(i)]); // the photos these ones replace, for Undo
+    const fit = unpackPics(raw.pics);
+    if (!fit) setTimeout(() => toast('Your planner is back, but some photos did not fit.', undo), 100);
     if (!$('#intro').hidden) {
       mine = s;
       save0();
@@ -134,11 +162,15 @@ const FORM = {
       toast('Your planner is back.');
       return true;
     }
-    if (example) useMine();
     remove('Your planner is back.', () => {
       S = s;
       goalId = null;
     });
+    const back = undo;
+    undo = () => {
+      if (!example) for (const [i, pic] of had) pic ? keepPic(i, pic) : dropPic(i);
+      back();
+    };
     return true;
   },
 };
@@ -149,9 +181,13 @@ const toastIn = m => {
     p.className = 'err';
     p.setAttribute('role', 'alert');
     p.style.cssText = 'color:#a32d17;font-weight:600';
-    box.querySelector('form').append(p);
+    // Above the buttons, so they stay in reach when the keyboard is open.
+    const f = box.querySelector('form'),
+      row = [...f.children].filter(x => x.matches('.row')).at(-1);
+    row ? row.before(p) : f.append(p);
   }
   p.textContent = m;
+  p.scrollIntoView({ block: 'nearest' });
 };
 document.addEventListener('submit', e => {
   const f = e.target,

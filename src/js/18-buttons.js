@@ -18,6 +18,18 @@ function planIt(i, h) {
   toast(`Planned for ${clock(h)}.`);
 }
 
+// Asks for a name when someone opens their own planner for the first time.
+const askName = () =>
+  show(
+    '<form data-form="name"><h2>Welcome home</h2><label>What should we call you?<input name="t" maxlength="24" placeholder="Your first name" autocomplete="given-name" autofocus></label><div class="row"><button class="go grow">Come in</button><button type="button" class="alt" data-act="skipname">Skip</button></div></form>',
+  );
+
+// The iPhone keyboard leaves the page scrolled down when it closes. Go back up now, and once more when it is gone.
+const toTop = () => {
+  scrollTo(0, 0);
+  setTimeout(() => scrollTo(0, 0), 400);
+};
+
 const ACT = {
   go: b => go(b.dataset.p),
   close: () => box.close(),
@@ -124,14 +136,16 @@ const ACT = {
     render();
     if (innerWidth < 760) $('.two>.card').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   },
-  newgoal: () => startSmart({}),
-  idea: b => startSmart({ ...IDEAS[b.dataset.n] }),
+  newgoal: () => newSmart(),
+  smartfresh: () => startSmart({}),
+  idea: b => startSmart(useIdea(IDEAS[b.dataset.n])),
   smart: b => {
     const g = goal();
-    W = { ...g, steps: g.steps.map(x => x.t).join('\n'), by: due(g), edit: g.id, had: g.steps };
+    W = { ...g, steps: g.steps.map(x => x.t).join('\n'), by: due(g), was: due(g), edit: g.id, had: g.steps };
     W.at = +b.dataset.n;
     smartBox();
   },
+  smartgo: b => jumpSmart(+b.dataset.n),
   smartback: () => {
     keepSmart();
     W.at--;
@@ -143,7 +157,12 @@ const ACT = {
     smartBox();
   },
   smartidea: b => {
-    Object.assign(W, IDEAS[b.dataset.n]);
+    Object.assign(W, useIdea(IDEAS[b.dataset.n]));
+    smartBox();
+  },
+  smartsteps: () => {
+    keepSmart();
+    W.steps = W.idea.steps;
     smartBox();
   },
   smartfeel: b => {
@@ -153,7 +172,9 @@ const ACT = {
   },
   smartless: () => {
     keepSmart();
-    retarget(W, lessOf(asGoal(W)));
+    const less = lessOf(asGoal(W));
+    if (W.auto?.to === W.to) W.auto.to = less;
+    retarget(W, less);
     W.feel = 'stretch';
     smartBox();
   },
@@ -176,6 +197,74 @@ const ACT = {
   },
   meet: b => meetBox(NEIGHBORS[b.dataset.n]),
   decorate: () => decorate(),
+  scene: b => {
+    S.scene = +b.dataset.n;
+    save();
+    dress();
+    render();
+    decorate(box.querySelector('[name=t]').value);
+  },
+  nextscene: () => {
+    S.scene = (S.scene + 1) % SCENE.length;
+    note(TUNE[(S.scene * 2) % 8], 0.6);
+    change();
+  },
+  pour: b => {
+    const d = open(viewDay);
+    poured = d.w || 0;
+    d.w = Math.min(poured + 1, 30);
+    note(TUNE[clamp(d.w - 1, 0, 7)], 0.4);
+    if (d.w === GLASSES) party(b, 2);
+    change();
+  },
+  sip: () => {
+    const d = open(viewDay);
+    poured = d.w || 0;
+    if (poured > 1) d.w = poured - 1;
+    else delete d.w;
+    change();
+  },
+  feel: b => {
+    const d = open(viewDay),
+      n = +b.dataset.n;
+    if (d.mo === n) delete d.mo;
+    else {
+      d.mo = n;
+      note(TUNE[n + 1], 0.4);
+    }
+    change();
+  },
+  newdream: () => (S.dreams.length >= MOST ? toast('The wall is full. Take one down first.') : dreamBox()),
+  dream: b => dreamBox(S.dreams.find(d => d.id === b.dataset.id)),
+  wish: b => {
+    putUp(...WISHES[b.dataset.n]);
+    change();
+  },
+  art: b => {
+    draft.art = +b.dataset.n;
+    draft.pic = null;
+    drawDraft();
+  },
+  deldream: () => {
+    const i = draft.id;
+    box.close();
+    remove('Poster taken down.', () => (S.dreams = S.dreams.filter(d => d.id !== i)));
+  },
+  // A dream that comes true is also a win, so it becomes a star and lights the day.
+  stamp: b => {
+    const d = S.dreams.find(d => d.id === b.dataset.id),
+      win = 'dream-' + d.id;
+    if (d.d)
+      return remove('Stamp taken off.', () => {
+        d.d = false;
+        S.wins = S.wins.filter(w => w.id !== win);
+      });
+    d.d = true;
+    S.wins.push({ id: win, d: today(), t: 'It came true: ' + d.t });
+    reward(b, today());
+    party(b, 3);
+    change();
+  },
   paint: b => {
     const typed = b.closest('form').t.value;
     S.paint = +b.dataset.n;
@@ -256,12 +345,11 @@ const ACT = {
   movein: () => {
     useMine();
     if (S.name) return ACT.enter();
-    show(
-      '<form data-form="name"><h2>Welcome home</h2><label>What should we call you?<input name="t" maxlength="24" placeholder="Your first name" autocomplete="given-name" autofocus></label><div class="row"><button class="go grow">Come in</button><button type="button" class="alt" data-act="skipname">Skip</button></div></form>',
-    );
+    askName();
   },
   skipname: () => {
     box.close();
+    toTop();
     ACT.enter();
   },
   enter: () => {
@@ -273,6 +361,7 @@ const ACT = {
     render();
   },
   peek: () => {
+    halfGoal = null;
     box.close();
     S = lived();
     example = true;
@@ -285,8 +374,14 @@ const ACT = {
     } else leaveIntro();
   },
   mine: () => {
+    const first = !mine;
     useMine();
     go('building');
+    // Someone who came in through the example year hasn't been asked for a name yet.
+    if (first) {
+      ACT.enter();
+      askName();
+    }
   },
   intro: () => {
     box.close();
@@ -297,7 +392,7 @@ const ACT = {
   phone: phoneBox,
   copystay: async b => {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(mine || S));
+      await navigator.clipboard.writeText(JSON.stringify(packed()));
       b.textContent = 'Copied. Now the next step';
     } catch {
       b.textContent = 'Copying was blocked';
@@ -317,9 +412,10 @@ const ACT = {
     ),
   wipe: () =>
     show(
-      '<h2>Start over?</h2><p style="margin:12px 0 18px">This clears your whole planner: days, goals, habits, money and wins.</p><div class="row"><button class="go grow" data-act="wipeyes">Clear it all</button><button class="alt" data-act="close">Keep it</button></div>',
+      '<h2>Start over?</h2><p style="margin:12px 0 18px">This clears your whole planner: days, goals, dreams, habits, money and wins.</p><div class="row"><button class="go grow" data-act="wipeyes">Clear it all</button><button class="alt" data-act="close">Keep it</button></div>',
     ),
   wipeyes: () => {
+    halfGoal = null;
     box.close();
     remove('All clear.', () => {
       S = blank();
@@ -328,6 +424,7 @@ const ACT = {
   },
 };
 function useMine() {
+  if (example) halfGoal = null; // it was started in the example year
   example = false;
   S = mine || blank();
   viewDay = today();

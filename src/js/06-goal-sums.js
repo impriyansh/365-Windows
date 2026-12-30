@@ -69,18 +69,26 @@ const says = g =>
     : `${short(g.now)} of ${short(g.to)}${g.unit ? ' ' + esc(g.unit) : ''}`;
 // When a target changes from 12 to 9, "Read 12 books" becomes "Read 9 books" too.
 const retarget = (g, to) => {
-  const old = String(g.to),
-    n = String(to);
-  if (old !== '' && n !== '' && old !== n)
-    g.n = g.n.replace(new RegExp('(^|\\D)' + old.replace('.', '\\.') + '(?!\\d)'), (m, a) => a + n);
+  let done = false;
+  if (g.to !== '' && to !== '' && g.to !== to)
+    g.n = g.n.replace(NUM, x => {
+      if (done || numOf(x) !== +g.to) return x;
+      done = true;
+      if (/^\d+,\d{1,2}$/.test(x)) return String(to).replace('.', ',');
+      return x.includes(',') ? to.toLocaleString('en-US') : String(to);
+    });
   g.to = to;
 };
 const spent = g => clamp(daysTo(g.on, today()) / Math.max(1, daysTo(g.on, due(g))), 0, 1); // how much of the time has gone, 0 to 1
 // Which of the five SMART parts a goal has.
 const has = (g, i) =>
-  [g.n.trim().length > 2, g.type === 'steps' ? g.steps.length > 0 : g.to !== g.from, !!g.feel, !!g.why.trim(), !!g.by][
-    i
-  ];
+  [
+    g.n.trim().length > 2,
+    g.type === 'steps' ? g.steps.length > 0 : g.to !== g.from,
+    g.feel !== 'much' && !!(g.feel || (g.help || '').trim()),
+    !!g.why.trim(),
+    !!g.by,
+  ][i];
 // Says the pace in the unit that is easiest to picture: a day, a week or a month.
 function pace(g) {
   const days = Math.max(1, daysTo(today() > g.on ? today() : g.on, due(g))),

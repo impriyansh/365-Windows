@@ -38,12 +38,12 @@ const DRAW = {
     const fill = clamp(saved() / S.money.tank.goal, 0, 1);
     return (
       hello(t, todo.filter(x => !x.d).length, next) +
-      `<div class="home ${woken ? '' : 'wake'}"><div><div class="house">
-  <div class="roof">${S.house ? `<div class="sign">${esc(S.house)}</div>` : ''}${S.wins
+      `<div class="home ${woken ? '' : 'wake'}"><div><div class="house ${S.habits.length ? 'grown' : ''}">
+  <div class="roof">${roofPlants()}${S.house ? `<div class="sign">${esc(S.house)}</div>` : ''}${S.wins
     .slice(-24)
     .map(
       (w, i) =>
-        `<i style="left:${31 + ((i * 37) % 40)}%;top:${((i * 53) % 71) * (S.house ? 0.55 : 1)}%;scale:${0.6 + ((i * 7) % 5) / 8}"></i>`,
+        `<i style="left:${31 + ((i * 37) % 40)}%;top:${((i * 53) % 71) * (S.house ? 0.3 : 1)}%;scale:${0.6 + ((i * 7) % 5) / 8}"></i>`,
     )
     .join(
       '',
@@ -106,14 +106,14 @@ const DRAW = {
       `<div class="day"><section class="card plan"><div class="row between"><h2>The day</h2><small>Tap an hour to add</small></div><div class="hours" tabindex="0" aria-label="Schedule"><div class="grid" id="grid">
   ${[...Array(24).keys()].map(h => `<button class="hour" style="top:${h * 52}px" data-act="newev" data-h="${h * 60}" aria-label="Add at ${clock(h * 60)}">${clock(h * 60)}</button>`).join('')}
   ${k === t ? `<div class="nowline" style="top:${(minuteNow() / 60) * 52}px"></div>` : ''}
-  ${seats.map(e => `<div class="ev ${e.d ? 'ok' : ''}" data-ev="${esc(e.id)}" style="top:${(e.h / 60) * 52 + 1}px;height:${(Math.max(e.len, 30) / 60) * 52 - 2}px;left:calc(58px + (100% - 58px) * ${e.lane / e.of});width:calc((100% - 58px) / ${e.of})"><button class="name" data-act="editev" data-id="${esc(e.id)}">${esc(e.t || 'Untitled')}${e.len >= 45 ? `<small>${clock(e.h)} to ${clock(e.h + e.len)}${e.rid ? ', repeats' : ''}</small>` : ''}</button>${tick(e.d, 'doneev', `data-id="${esc(e.id)}"`, 'Done: ' + e.t)}<span class="grip"></span></div>`).join('')}
+  ${seats.map(e => `<div class="ev ${e.d ? 'ok' : ''} ${e.len < 60 ? 'tight' : ''}" data-ev="${esc(e.id)}" style="top:${(e.h / 60) * 52 + 1}px;height:${(Math.max(e.len, 30) / 60) * 52 - 2}px;left:calc(58px + (100% - 58px) * ${e.lane / e.of});width:calc((100% - 58px) / ${e.of})"><button class="name" data-act="editev" data-id="${esc(e.id)}">${esc(e.t || 'Untitled')}${e.len >= 45 ? `<small>${clock(e.h)} to ${clock(e.h + e.len)}${e.rid ? ', repeats' : ''}</small>` : ''}</button>${tick(e.d, 'doneev', `data-id="${esc(e.id)}"`, 'Done: ' + e.t)}<span class="grip"></span></div>`).join('')}
   </div></div></section>
   <div class="stack"><section class="card"><h2>Three things</h2><ul class="three">${d.top.map((x, i) => `<li>${tick(x.d, 'top', `data-d="${k}" data-i="${i}"`, x.t || 'Thing ' + (i + 1))}<input class="${x.d ? 'done' : ''}" data-set="top" data-k="top${i}" data-i="${i}" maxlength="120" value="${esc(x.t)}" aria-label="Thing ${i + 1}" placeholder="${['The one that matters most', 'Then this', 'And if there is time'][i]}"></li>`).join('')}</ul>${bring}</section>
   <section class="card" style="flex:1"><h2>Clear your head</h2><form class="row" data-form="dump" style="flex-wrap:nowrap"><input name="t" data-k="dump" maxlength="160" placeholder="Anything on your mind" aria-label="Anything on your mind" required><button class="go">Add</button></form>
   <ul class="dump">${S.dump.map(x => `<li data-dump="${esc(x.id)}"><span>${esc(x.t)}</span><button class="alt" data-act="plan" data-id="${esc(x.id)}">Plan it</button><button class="x" data-act="undump" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.t)}">×</button></li>`).join('') + (S.dump.length > 1 ? '<li class="pickone"><button class="alt" data-act="pickone">Can\'t choose? Pick one for me</button></li>' : '') || '<li style="background:none;padding:0;cursor:auto"><span class="soft">Drag it into the day, or press Plan it.</span></li>'}</ul></section></div>
   <div class="stack side"><section class="card"><h2>Energy</h2><input type="range" min="0" max="100" data-set="energy" data-k="energy" value="${d.en ?? 50}" aria-label="Energy"><p class="soft" id="mood">${mood}</p></section>
   <section class="card"><h2>Focus elevator</h2><div class="lift"><div class="shaft" aria-hidden="true"><i id="rope"></i><b id="cab"></b></div><div class="stackb"><div class="num" id="clock"></div><button class="go" data-act="timer" id="timerGo"></button><button class="alt" data-act="timerset" data-n="25">Start over</button></div></div>
-  <div class="chips" style="margin-top:12px">${[10, 25, 50].map(n => `<button class="alt grow" data-act="timerset" data-n="${n}" aria-pressed="${T.len === n * 60}">${n} min</button>`).join('')}</div><p class="soft" style="margin-top:10px">Phone down until it reaches the ground floor.</p></section></div></div>`
+  <div class="chips" style="margin-top:12px">${[10, 25, 50].map(n => `<button class="alt grow" data-act="timerset" data-n="${n}" aria-pressed="${T.len === n * 60}">${n} min</button>`).join('')}</div><p class="soft" style="margin-top:10px">Phone down until it reaches the ground floor.</p></section></div></div>${checkIn(k)}`
     );
   },
   goals() {
@@ -128,7 +128,7 @@ const DRAW = {
       const smart = `<div class="smart">${SMART.map(([l, w], i) => `<button data-act="smart" data-n="${i}" class="${has(g, i) ? 'on' : ''}" aria-label="${w}, ${has(g, i) ? 'done' : 'missing'}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>`;
       const miss = SMART.findIndex((x, i) => !has(g, i));
       const top = `<div class="row" style="flex-wrap:nowrap"><input class="title grow" data-set="goalname" data-k="goalname" value="${esc(g.n)}" maxlength="80" aria-label="Goal name"><button class="alt" data-act="delgoal">Delete</button></div>
-    ${g.why ? `<p class="why">Because ${esc(lower(g.why))}</p>` : ''}${smart}${miss >= 0 ? `<p class="soft nudge">${SMART[miss][2]} <button data-act="smart" data-n="${miss}">Add it</button></p>` : ''}`;
+    ${g.why ? `<p class="why">Because ${esc(lower(g.why))}</p>` : ''}${g.help ? `<p class="soft">What helps: ${esc(g.help)}</p>` : ''}${smart}${miss >= 0 ? `<p class="soft nudge">${SMART[miss][2]} <button data-act="smart" data-n="${miss}">Add it</button></p>` : ''}`;
       const late = end < t && !over;
       const status = over
         ? '<b class="flag good">You made it</b>'
@@ -222,7 +222,7 @@ const DRAW = {
           })
           .join('')}</section>`
       : ''
-  }</div>`
+  }${gardenCard()}</div>`
     );
   },
   money() {
