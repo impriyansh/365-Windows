@@ -23,13 +23,8 @@ function startSmart(from) {
   W = {
     at: 0,
     n: '',
-    type: 'num',
-    from: 0,
-    to: '',
-    unit: '',
-    steps: '',
+    ...BLANK,
     why: '',
-    act: '',
     feel: '',
     by: base < YEAR + '-11-01' ? YEAR + '-12-31' : shift(base, 90),
     on: base,
@@ -43,6 +38,27 @@ const aimFrom = (was, now, to) => {
   const n = numbersIn(now);
   return to !== '' && numbersIn(was).includes(+to) && n.length === 1 ? n[0] : to;
 };
+// What an empty goal looks like. An idea fills some of it in.
+const BLANK = { type: 'num', from: 0, to: '', unit: '', steps: '', act: '' };
+const useIdea = idea => ({ ...BLANK, ...idea, idea, called: null });
+const wordsIn = t => (t.toLowerCase().match(/\p{L}{4,}/gu) || []).map(x => x.replace(/s$/, ''));
+// Runs when the name changed. "Read 12 books" retyped as "Run" is a new goal, so the books go away.
+// Anything you changed by hand stays.
+function renamed(was) {
+  const idea = W.idea;
+  if (idea && !wordsIn(W.n).some(x => wordsIn(idea.n).includes(x))) {
+    for (const k in BLANK) if (W[k] === idea[k]) W[k] = BLANK[k];
+    W.idea = null;
+  }
+  const blank = W.to === '',
+    to = aimFrom(was, W.n, W.to),
+    // "Run 100 miles" already says how many and of what. "Lose 12 lb" does not say where you start, so leave that one.
+    m = W.n.trim().match(/^(?!lose|drop|cut)\p{L}+ (\d[\d,]*(?:\.\d+)?) (\p{L}+)$/iu);
+  if (m && W.type === 'num' && (blank || to !== W.to || numbersIn(was).includes(+W.to))) {
+    W.to = numbersIn(m[1])[0];
+    W.unit = m[2];
+  } else W.to = to;
+}
 // While someone is still typing the target, "said" holds the number that is in the goal's name.
 // The name only changes once the number is finished, so typing 30 does not turn "12 books" into "3 books" on the way.
 const keepSmart = typing => {
@@ -58,7 +74,7 @@ const keepSmart = typing => {
       }
   if (!typing) {
     Object.assign(W, named());
-    if (W.called != null) W.to = aimFrom(W.called, W.n, W.to);
+    if (W.called != null) renamed(W.called);
     W.called = null;
   }
 };
@@ -82,7 +98,14 @@ function smartSay() {
   if (w.why.trim()) bits.push('because ' + lower(w.why.trim()));
   return (bits.join(', ') + '.').replace('....', '...');
 }
-const paceSay = g => (!has(g, 1) || daysTo(today(), due(g)) < 1 ? 'Pick a date after today.' : pace(g) + '.');
+const paceSay = g =>
+  !has(g, 1)
+    ? g.type === 'steps'
+      ? 'Add your steps in Measurable to see the pace.'
+      : 'Add a number in Measurable to see the pace.'
+    : daysTo(today(), due(g)) < 1
+      ? 'Pick a date after today.'
+      : pace(g) + '.';
 // A letter turns yellow as soon as its question has an answer. The date is filled in for you, so T waits until you see it.
 const lit = (g, n) => (W.edit || n <= Math.max(W.at, W.far || 0)) && has(g, n);
 // What to do on this question to light its letter.
@@ -119,7 +142,7 @@ function smartBox() {
   const panes = [
     `<h2>What do you want to do?</h2><label>Say it so a friend would understand<input name="n" maxlength="80" value="${v('n')}" placeholder="Read 12 books" required autofocus></label>${W.edit ? '' : `<div class="chips">${IDEAS.map((x, n) => `<button type="button" class="alt" data-act="smartidea" data-n="${n}">${x.chip}</button>`).join('')}</div>`}`,
     `<h2>How will you know it's done?</h2><div class="chips"><button type="button" class="alt grow" data-act="smarttype" data-n="num" aria-pressed="${W.type === 'num'}">I reach a number</button><button type="button" class="alt grow" data-act="smarttype" data-n="steps" aria-pressed="${W.type === 'steps'}">I finish the steps</button></div>
-     ${W.type === 'num' ? `<div class="fields"><label>Starting at<input name="from" type="number" step="any" value="${v('from')}" required></label><label>Getting to<input name="to" type="number" step="any" value="${v('to')}" placeholder="12" required></label><label>Of what<input name="unit" maxlength="20" value="${v('unit')}" placeholder="books"></label></div>` : `<label>One step per line<textarea name="steps" rows="5" placeholder="Pick the place&#10;Book the travel" required>${v('steps')}</textarea></label>`}`,
+     ${W.type === 'num' ? `<div class="fields"><label>Starting at<input name="from" type="number" step="any" value="${v('from')}" required></label><label>Getting to<input name="to" type="number" step="any" value="${v('to')}" placeholder="100" required></label><label>Of what<input name="unit" maxlength="20" value="${v('unit')}" placeholder="miles, pages, hours"></label></div>` : `<label>One step per line<textarea name="steps" rows="5" placeholder="Pick the place&#10;Book the travel" required>${v('steps')}</textarea></label>`}`,
     `<h2>Does this pace feel doable?</h2><p class="big-line pace-line">${esc(paceSay(g))}</p><label>Finish by<input name="by" type="date" value="${v('by')}" required></label><div class="chips">${[
       ['easy', 'Easy'],
       ['stretch', 'A good stretch'],
@@ -132,7 +155,7 @@ function smartBox() {
       .join('')}</div>
      ${W.feel === 'much' ? `<div class="tip"><p>Good to notice now. ${W.type === 'num' ? 'Aim a little lower, or pick a later date.' : 'Pick a later date, or go back and cut a step.'}</p>${W.type === 'num' && has(g, 1) ? `<button type="button" class="go" data-act="smartless">Make it ${short(lessOf(g))}</button>` : ''}</div>` : W.feel === 'easy' ? '<p class="soft">Easy is a fine place to start. You can raise it later.</p>' : ''}`,
     `<h2>Why does it matter to you?</h2><label>Your reason, for the days you don't feel like it<textarea name="why" rows="3" maxlength="200" placeholder="I want my evenings back from my phone" autofocus>${v('why')}</textarea></label>`,
-    `<h2>Lock in the date and a first move</h2><label>Finish by<input name="by" type="date" value="${v('by')}" required></label><div class="chips">${ends.map(([w, d]) => `<button type="button" class="alt" data-act="smartby" data-d="${d}" aria-pressed="${W.by === d}">${w}</button>`).join('')}</div><label>One small thing you can do this week<input name="act" maxlength="100" value="${v('act')}" placeholder="Read ten pages before bed"></label>`,
+    `<h2>Lock in the date and a first move</h2><label>Finish by<input name="by" type="date" value="${v('by')}" required></label><div class="chips">${ends.map(([w, d]) => `<button type="button" class="alt" data-act="smartby" data-d="${d}" aria-pressed="${W.by === d}">${w}</button>`).join('')}</div><label>One small thing you can do this week<input name="act" maxlength="100" value="${v('act')}" placeholder="The easiest first step"></label>`,
   ];
   show(
     `<form data-form="smart" novalidate><div class="smart small">${SMART.map(([l, w], n) => `<button type="button" data-act="smartgo" data-n="${n}" class="${lit(g, n) ? 'on' : ''} ${n === i ? 'here' : ''}" ${n === i ? 'aria-current="step"' : ''} aria-label="${w}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>${panes[i]}<p class="soft lit-hint">${litHint(g)}</p><p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,

@@ -131,7 +131,7 @@ const ACT = {
     if (innerWidth < 760) $('.two>.card').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   },
   newgoal: () => startSmart({}),
-  idea: b => startSmart({ ...IDEAS[b.dataset.n] }),
+  idea: b => startSmart(useIdea(IDEAS[b.dataset.n])),
   smart: b => {
     const g = goal();
     W = { ...g, steps: g.steps.map(x => x.t).join('\n'), by: due(g), was: due(g), edit: g.id, had: g.steps };
@@ -150,7 +150,7 @@ const ACT = {
     smartBox();
   },
   smartidea: b => {
-    Object.assign(W, IDEAS[b.dataset.n], { called: null });
+    Object.assign(W, useIdea(IDEAS[b.dataset.n]));
     smartBox();
   },
   smartfeel: b => {
