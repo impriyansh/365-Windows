@@ -161,7 +161,14 @@ function drawDraft() {
 document.addEventListener('change', async e => {
   if (e.target.name !== 'pic' || !e.target.files[0]) return;
   const now = draft,
-    pic = await shrink(e.target.files[0]);
+    go = box.querySelector('.go'),
+    word = go.textContent;
+  // A big photo takes a moment. Wait for it, so the poster never goes up without it.
+  go.disabled = true;
+  go.textContent = 'Getting your photo ready';
+  const pic = await shrink(e.target.files[0]);
+  go.disabled = false;
+  go.textContent = word;
   if (now !== draft || !box.open) return;
   if (!pic) return toastIn('That picture could not be opened. Try another one.');
   draft.pic = pic;

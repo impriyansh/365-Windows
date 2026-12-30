@@ -1,11 +1,13 @@
 // Picks every goal idea, renames it the way people do, and reads all five questions.
 // Nothing from the old idea may be left behind.
-const { PAGE, ok } = require('./tools');
+const { FILE, ok } = require('./tools');
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(),
     c = await b.newContext({ timezoneId: 'America/Los_Angeles' }),
     p = await c.newPage();
+  // From a web address, like the real thing. Reloading a loose file can lose what was just saved in a test browser.
+  await c.route('http://planner.test/**', r => r.fulfill({ path: FILE, contentType: 'text/html' }));
   p.on('pageerror', e => ok('no page errors', false, e.message));
   await p.clock.setFixedTime(new Date('2026-12-29T18:00:00Z'));
   await p.addInitScript(
@@ -13,7 +15,7 @@ const { chromium } = require('playwright');
       localStorage.getItem('365-windows') ||
       localStorage.setItem('365-windows', JSON.stringify({ v: 1, name: 'Sam', settled: true, moved: true })),
   );
-  await p.goto(PAGE + '#goals');
+  await p.goto('http://planner.test/#goals');
   const tab = n => p.click(`dialog [data-act=smartgo][data-n="${n}"]`);
   const start = async idea => {
     await p.locator('main [data-act=newgoal]:visible').first().click();
@@ -60,6 +62,13 @@ const { chromium } = require('playwright');
     [1, 'Walk 1,500 miles', '1500', 'miles'],
     [2, 'Save for a car', '1000', 'dollars'],
     [null, 'Swim 40 laps', '40', 'laps'],
+    [0, 'Read more books in 2027', '12', 'books'],
+    [1, 'Walk the dog every morning', '', ''],
+    [1, 'Walk 500', '500', 'miles'],
+    [2, 'Save $5,000', '5000', 'dollars'],
+    [null, 'Run 2,5 km', '2.5', 'km'],
+    [null, 'Make 2027 count', '', ''],
+    [null, 'Wake 6 am', '', ''],
     [null, 'Lose 12 lb', '', ''],
     [null, 'Run a 10k', '', ''],
     [null, 'Run 5 km in 30 minutes', '', ''],
@@ -198,5 +207,85 @@ const { chromium } = require('playwright');
     (await p.inputValue('dialog [name=n]')) === '' && !(await p.textContent('main')).includes('Oops'),
   );
   ok('none of it was saved as a goal', (await count()) === before);
+  // Names that change more than once, and things typed by hand in between.
+  const names = async (first, then) => {
+    await start();
+    await p.fill('dialog [name=n]', first);
+    await tab(1);
+    if (then) await then();
+    await tab(0);
+  };
+  const boxes = async () =>
+    [await p.inputValue('dialog [name=to]'), await p.inputValue('dialog [name=unit]')].join(' ');
+  await p.keyboard.press('Escape');
+  await names('Read 20 books');
+  await p.fill('dialog [name=n]', 'Learn piano');
+  await tab(1);
+  ok('a typed goal leaves nothing behind either', (await boxes()) === ' ', await boxes());
+  await p.click('dialog [aria-label=Close]');
+  await names('Run 100 miles', () => p.fill('dialog [name=unit]', 'miles outdoors'));
+  await tab(1);
+  ok('looking at the name changes nothing', (await boxes()) === '100 miles outdoors', await boxes());
+  await p.click('dialog [aria-label=Close]');
+  await start(4);
+  await tab(1);
+  await p.fill('dialog [name=steps]', 'Ask Mia where to go');
+  await tab(0);
+  await p.fill('dialog [name=n]', 'Visit Portugal');
+  await tab(1);
+  ok('your steps survive a new name', (await p.inputValue('dialog [name=steps]')) === 'Ask Mia where to go');
+  await p.click('dialog [aria-label=Close]');
+  await start();
+  await p.fill('dialog [name=n]', 'Lose 12 lb');
+  await tab(1);
+  await p.fill('dialog [name=from]', '180');
+  await p.click('dialog .go.grow');
+  ok('an empty target is not zero', (await p.textContent('.err')).startsWith('Pick a number'));
+  const err = await p.locator('.err').boundingBox(),
+    next = await p.locator('dialog .go.grow').boundingBox();
+  ok('messages sit above the buttons', err.y < next.y);
+  await p.click('dialog [data-act=smartback]');
+  await tab(4);
+  await p.click('dialog [data-act=smartback]');
+  ok('letters stay lit after Back', (await p.locator('dialog .smart .on b').allTextContents()).includes('T'));
+  await p.keyboard.press('Escape');
+
+  // A saved goal: a number in its new name is only the target when it takes the place of the old one.
+  const rename = async (n, to, now, name) => {
+    await p.evaluate(
+      g =>
+        localStorage.setItem(
+          '365-windows',
+          JSON.stringify({ v: 1, name: 'Sam', settled: true, moved: true, goals: [g] }),
+        ),
+      {
+        id: 'g',
+        n,
+        type: 'num',
+        from: 0,
+        to,
+        now,
+        unit: n.split(' ').at(-1),
+        why: '',
+        act: '',
+        on: '2026-12-01',
+        by: '2027-12-31',
+        steps: [],
+      },
+    );
+    await p.reload();
+    await p.fill('[data-set=goalname]', name);
+    await p.keyboard.press('Enter');
+    return p.evaluate(() => JSON.parse(localStorage.getItem('365-windows')).goals[0].to);
+  };
+  for (const [n, to, now, name, want] of [
+    ['Read 12 books', 12, 3, 'Read more books in 2027', 12],
+    ['Walk 600 miles', 600, 254, "Walk to Maya's wedding on May 12", 600],
+    ['Walk 600 miles', 600, 254, 'Walk 700 miles', 700],
+    ['Read 12 books', 12, 3, 'Finish 15 books this year', 15],
+  ]) {
+    const got = await rename(n, to, now, name);
+    ok(`"${n}" to "${name}" aims for ${want}`, got === want, got);
+  }
   await b.close();
 })();

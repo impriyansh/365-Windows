@@ -16,6 +16,7 @@ function phoneBox() {
     !example &&
     !!mine &&
     mine.goals.length +
+      mine.dreams.length +
       mine.habits.length +
       mine.dump.length +
       mine.wins.length +

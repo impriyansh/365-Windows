@@ -10,7 +10,7 @@ const asGoal = w => ({
   ...w,
   now: w.edit ? w.now : +w.from || 0,
   from: +w.from || 0,
-  to: +w.to || 0,
+  to: w.to === '' ? +w.from || 0 : +w.to || 0, // an empty box is no target yet, not zero
   by: w.by,
   steps: String(w.steps || '')
     .split('\n')
@@ -34,39 +34,59 @@ function startSmart(from) {
   };
   smartBox();
 }
-// "Walk 300 miles" renamed to "Walk 500 miles" should aim for 500 too. Only when the old name held the old number.
-const numbersIn = t => (t.match(/\d[\d,]*(\.\d+)?/g) || []).map(x => +x.replace(/,/g, ''));
-const aimFrom = (was, now, to) => {
+// Reads the numbers in a goal's name. "1,500" is fifteen hundred and "2,5" is two and a half.
+const NUM = /\d[\d,]*(\.\d+)?/g;
+const numOf = x => +(/^\d+,\d{1,2}$/.test(x) ? x.replace(',', '.') : x.replace(/,/g, ''));
+const numbersIn = t => (t.match(NUM) || []).map(numOf);
+const stem = w => w.toLowerCase().replace(/s$/, '');
+const MONEY = { $: 'dollars', '€': 'euros', '£': 'pounds', '₹': 'rupees', '¥': 'yen' };
+// "Walk 300 miles" renamed to "Walk 500 miles" should aim for 500 too. But the 12 in "wedding on May 12" is no target,
+// so the new number only counts in the same sentence, right before the same unit, or as "Walk 500".
+function aimFrom(was, now, to, unit) {
   const n = numbersIn(now);
-  return to !== '' && numbersIn(was).includes(+to) && n.length === 1 ? n[0] : to;
-};
+  if (to === '' || n.length !== 1 || !numbersIn(was).includes(+to)) return to;
+  const after = now.match(/\d[\d,.]*\s*(\p{L}+)/u)?.[1],
+    same = t => t.replace(NUM, '#').trim().toLowerCase();
+  const short = /^\p{L}+ [\d,.]+$/u.test(now.trim()) && stem(now.split(' ')[0]) === stem(was.trim().split(' ')[0]);
+  return same(was) === same(now) || (unit && after && stem(after) === stem(unit)) || short ? n[0] : to;
+}
+// "Run 100 miles" already says how many and of what, and so does "Save $5,000".
+// "Lose 12 lb" does not say where you start, and "Make 2027 count" is about the year, so those are left alone.
+function readName(t) {
+  const cash = t.match(/([$€£₹¥])\s?(\d[\d,]*(?:\.\d+)?)/);
+  if (cash && numbersIn(t).length === 1) return { to: numOf(cash[2]), unit: MONEY[cash[1]] };
+  const m = t.trim().match(/^(?!lose|drop|cut)\p{L}+ (\d[\d,]*(?:\.\d+)?)\s?(?!am$|pm$)(\p{L}{2,})$/iu);
+  return m && +m[1] !== YEAR ? { to: numOf(m[1]), unit: m[2] } : null;
+}
 // What an empty goal looks like. An idea fills some of it in.
 const BLANK = { type: 'num', from: 0, to: '', unit: '', steps: '', act: '' };
 // The idea's steps and first move are only shown as gray examples. They are yours once you press "Use these steps".
-const useIdea = idea => ({ ...BLANK, ...idea, steps: '', act: '', idea, called: null });
+const useIdea = idea => ({ ...BLANK, ...idea, steps: '', act: '', idea, auto: { ...idea }, called: null });
 const stepsBox = rows =>
   `<label>One step per line<textarea name="steps" rows="${rows}" placeholder="${esc(W.idea?.steps || 'Pick the place\nBook the travel').replace(/\n/g, '&#10;')}" required>${esc(W.steps)}</textarea></label>${W.idea?.steps ? `<button type="button" class="alt use-steps" data-act="smartsteps" ${W.steps.trim() ? 'hidden' : ''}>Use these steps</button>` : ''}`;
-const wordsIn = t => (t.toLowerCase().match(/\p{L}{4,}/gu) || []).map(x => x.replace(/s$/, ''));
+const wordsIn = t => (t.match(/\p{L}{2,}/gu) || []).map(stem);
+const alike = (a, b) => wordsIn(a).some(x => x.length > 2 && wordsIn(b).includes(x));
 // Runs when the name changed. "Read 12 books" retyped as "Run" is a new goal, so the books go away.
-// Anything you changed by hand stays.
+// W.auto holds what we filled in ourselves, from an idea or from the name. Anything you typed by hand stays.
 function renamed(was) {
-  const idea = W.idea;
-  if (idea && !wordsIn(W.n).some(x => wordsIn(idea.n).includes(x))) {
-    for (const k in BLANK) if (W[k] === idea[k]) W[k] = BLANK[k];
-    W.idea = null;
+  if (W.n.trim() === was.trim()) return;
+  const to = aimFrom(was, W.n, W.to, W.unit);
+  if (to !== W.to || W.edit) return void (W.to = to);
+  const said = W.type === 'num' && readName(W.n),
+    auto = W.auto || {};
+  if (said) {
+    if (!W.unit || W.unit === auto.unit || W.to !== said.to) W.unit = said.unit;
+    W.to = said.to;
+    W.auto = { ...auto, ...said };
+    if (W.idea && !alike(W.n, W.idea.n)) W.idea = null;
+    return;
   }
-  const blank = W.to === '',
-    to = aimFrom(was, W.n, W.to),
-    // "Run 100 miles" already says how many and of what. "Lose 12 lb" does not say where you start, so leave that one.
-    m = W.n.trim().match(/^(?!lose|drop|cut)\p{L}+ (\d[\d,]*(?:\.\d+)?) (\p{L}+)$/iu);
-  if (
-    m &&
-    W.type === 'num' &&
-    (blank || String(numbersIn(was)) !== String(numbersIn(W.n)) || numbersIn(was).includes(+W.to))
-  ) {
-    W.to = numbersIn(m[1])[0];
-    W.unit = m[2];
-  } else W.to = to;
+  // The name no longer says it. Keep what was filled in only when the new name is still about the same thing.
+  const unit = auto.unit && wordsIn(was).includes(stem(auto.unit)) ? auto.unit : null;
+  if (unit ? wordsIn(W.n).includes(stem(unit)) : W.idea ? alike(W.n, W.idea.n) : false) return;
+  const own = W.steps.trim() && W.steps !== auto.steps;
+  for (const k in BLANK) if (k in auto && W[k] === auto[k] && !(k === 'type' && own)) W[k] = BLANK[k];
+  W.idea = W.auto = null;
 }
 // While someone is still typing the target, "said" holds the number that is in the goal's name.
 // The name only changes once the number is finished, so typing 30 does not turn "12 books" into "3 books" on the way.
@@ -97,7 +117,7 @@ function smartSay() {
   const w = named(),
     g = asGoal(w),
     bits = [w.n.trim() || (w.at > 1 ? 'My goal' : 'I will...')];
-  if (w.at > 0 && has(g, 1) && !(g.type !== 'steps' && !g.from && w.n.includes(String(w.to))))
+  if (w.at > 0 && has(g, 1) && !(g.type !== 'steps' && !g.from && numbersIn(w.n).includes(+w.to)))
     bits.push(
       g.type === 'steps'
         ? `in ${plural(g.steps.length, 'step')}`
@@ -143,6 +163,7 @@ function smartLive() {
   if (q) q.textContent = paceSay(asGoal(W));
 }
 function smartBox() {
+  W.far = Math.max(W.far || 0, W.at);
   const g = asGoal(W),
     i = W.at,
     t = today(),
@@ -202,7 +223,11 @@ function jumpSmart(to) {
 function leaveSmart() {
   if (!W) return;
   keepSmart();
-  if (!W.edit && (W.n.trim() || W.why.trim() || W.steps.trim() || W.to !== '')) halfGoal = { ...W, back: true };
+  // An idea nobody changed is one tap away, so it does not push out a goal you did type in.
+  const typed =
+    ['n', 'to', 'unit'].some(k => W[k] !== (W.idea?.[k] ?? '')) ||
+    ['steps', 'act', 'why', 'help', 'feel'].some(k => W[k].trim() && W[k] !== W.idea?.[k]);
+  if (!W.edit && typed) halfGoal = { ...W, back: true };
   W = null;
 }
 function newSmart() {

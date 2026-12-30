@@ -47,15 +47,53 @@ function checkIn(k) {
     w = d.w || 0,
     [x, y] = moonAt(d.sl ?? 7);
   return `<section class="checkin" aria-label="Check in"><div class="card drink"><h2>Water</h2><div class="pour">${glass(w)}<div><div class="num">${w}</div><p>of ${GLASSES} glasses</p></div></div><div class="row"><button class="round less" data-act="sip" data-k="sip" ${w ? '' : 'disabled'} aria-label="One glass less"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button class="go grow" data-act="pour" data-k="pour">Pour a glass</button></div>${lastWeek(k, d => d.w, GLASSES, '#3d9bc9')}</div>
-  <div class="card night-in"><h2>Sleep</h2><div class="arc"><svg viewBox="0 0 200 118" aria-hidden="true"><path d="M20 96a80 80 0 0 1 160 0" fill="none" stroke="#ffffff40" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/><g id="moon" class="${d.sl == null ? 'unset' : ''}" transform="translate(${x} ${y})"><circle r="15" fill="#ffe9a8"/><circle cx="-5" cy="-3" r="3.500" fill="#e9cd7d"/><circle cx="5" cy="5" r="2.500" fill="#e9cd7d"/></g></svg><b id="slept">${hours(d.sl)}</b><input type="range" min="0" max="12" step="0.5" value="${d.sl ?? 7}" data-set="sleep" data-k="sleep" aria-label="Hours of sleep"></div><p id="sleepWord">${sleepWord(d.sl)}</p>${lastWeek(k, d => d.sl, 10, '#ffe08a')}</div>
+  <div class="card night-in"><h2>Sleep</h2><div class="arc"><svg viewBox="0 0 200 118" aria-hidden="true"><path d="M20 96a80 80 0 0 1 160 0" fill="none" stroke="#ffffff40" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 11"/><g id="moon" class="${d.sl == null ? 'unset' : ''}" transform="translate(${x} ${y})"><circle r="15" fill="#ffe9a8"/><circle cx="-5" cy="-3" r="3.500" fill="#e9cd7d"/><circle cx="5" cy="5" r="2.500" fill="#e9cd7d"/></g></svg><b id="slept">${hours(d.sl)}</b><i class="grab" style="left:${x / 2}%;top:${y / 1.18}%"></i><input type="range" min="0" max="12" step="0.5" value="${d.sl ?? 7}" data-set="sleep" data-k="sleep" aria-label="Hours of sleep"></div><p id="sleepWord">${sleepWord(d.sl)}</p>${lastWeek(k, d => d.sl, 10, '#ffe08a')}</div>
   <div class="card"><h2>Mood</h2><div class="faces">${FEEL.map((f, i) => `<button data-act="feel" data-n="${i + 1}" data-k="feel${i}" aria-pressed="${d.mo === i + 1}">${face(i)}<small>${f}</small></button>`).join('')}</div><p class="soft">${d.mo ? ['Be kind to yourself today.', 'Small steps count.', 'Steady is good.', 'Nice. Keep it going.', 'Look at you!'][d.mo - 1] : 'How does today feel?'}</p>${lastWeek(k, d => d.mo, 5, '#ff9f6b')}</div></section>`;
 }
 // The moon and the words follow your finger, before anything is saved.
-document.addEventListener('input', e => {
-  if (e.target.dataset?.set !== 'sleep') return;
-  const h = +e.target.value;
+function putMoon(h) {
+  const [x, y] = moonAt(h);
+  Object.assign($('.grab').style, { left: x / 2 + '%', top: y / 1.18 + '%' });
   $('#moon').setAttribute('transform', `translate(${moonAt(h).join(' ')})`);
   $('#moon').classList.remove('unset');
   $('#slept').textContent = hours(h);
   $('#sleepWord').textContent = sleepWord(h);
+}
+document.addEventListener('input', e => {
+  if (e.target.dataset?.set === 'sleep') putMoon(+e.target.value);
+});
+// Dragging the moon itself. The slider underneath is only for keyboards and screen readers,
+// because an iPhone moves a slider only by its own knob, and that is not where the moon is.
+let night = null;
+const hoursAtX = x => {
+  const r = $('.arc svg').getBoundingClientRect(),
+    c = clamp((((x - r.left) / r.width) * 200 - 100) / 80, -1, 1);
+  return Math.round((1 - Math.acos(c) / Math.PI) * 24) / 2;
+};
+document.addEventListener('pointerdown', e => {
+  const arc = e.target.closest?.('.arc');
+  if (!arc || e.button || night) return;
+  const h = +arc.querySelector('input').value,
+    held = e.target.matches('.grab'),
+    r = e.target.getBoundingClientRect();
+  // Held by its edge, the moon should not jump under the finger.
+  night = { id: e.pointerId, h: held ? h : hoursAtX(e.clientX), off: held ? r.left + r.width / 2 - e.clientX : 0 };
+  arc.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (night?.id !== e.pointerId) return;
+  night.h = hoursAtX(e.clientX + night.off);
+  putMoon(night.h);
+});
+document.addEventListener('pointerup', e => {
+  if (night?.id !== e.pointerId) return;
+  open(viewDay).sl = night.h;
+  night = null;
+  change();
+});
+// The finger turned out to be scrolling the page.
+document.addEventListener('pointercancel', e => {
+  if (night?.id !== e.pointerId) return;
+  night = null;
+  render();
 });

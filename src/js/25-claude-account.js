@@ -74,6 +74,11 @@
 })();
 // If the planner is open in two tabs, keep them the same.
 addEventListener('storage', e => {
+  if (e.key?.startsWith(PIC)) {
+    delete pics[e.key.slice(PIC.length)]; // the other tab changed this photo, so look it up again
+    if (!busy()) render();
+    return;
+  }
   if (e.key !== STORE) return;
   const s = read();
   if (!s || s.at <= (mine?.at || 0)) return;

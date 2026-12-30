@@ -43,7 +43,7 @@ const DRAW = {
     .slice(-24)
     .map(
       (w, i) =>
-        `<i style="left:${31 + ((i * 37) % 40)}%;top:${((i * 53) % 71) * (S.house ? 0.55 : 1)}%;scale:${0.6 + ((i * 7) % 5) / 8}"></i>`,
+        `<i style="left:${31 + ((i * 37) % 40)}%;top:${((i * 53) % 71) * (S.house ? 0.3 : 1)}%;scale:${0.6 + ((i * 7) % 5) / 8}"></i>`,
     )
     .join(
       '',
@@ -106,7 +106,7 @@ const DRAW = {
       `<div class="day"><section class="card plan"><div class="row between"><h2>The day</h2><small>Tap an hour to add</small></div><div class="hours" tabindex="0" aria-label="Schedule"><div class="grid" id="grid">
   ${[...Array(24).keys()].map(h => `<button class="hour" style="top:${h * 52}px" data-act="newev" data-h="${h * 60}" aria-label="Add at ${clock(h * 60)}">${clock(h * 60)}</button>`).join('')}
   ${k === t ? `<div class="nowline" style="top:${(minuteNow() / 60) * 52}px"></div>` : ''}
-  ${seats.map(e => `<div class="ev ${e.d ? 'ok' : ''}" data-ev="${esc(e.id)}" style="top:${(e.h / 60) * 52 + 1}px;height:${(Math.max(e.len, 30) / 60) * 52 - 2}px;left:calc(58px + (100% - 58px) * ${e.lane / e.of});width:calc((100% - 58px) / ${e.of})"><button class="name" data-act="editev" data-id="${esc(e.id)}">${esc(e.t || 'Untitled')}${e.len >= 45 ? `<small>${clock(e.h)} to ${clock(e.h + e.len)}${e.rid ? ', repeats' : ''}</small>` : ''}</button>${tick(e.d, 'doneev', `data-id="${esc(e.id)}"`, 'Done: ' + e.t)}<span class="grip"></span></div>`).join('')}
+  ${seats.map(e => `<div class="ev ${e.d ? 'ok' : ''} ${e.len < 60 ? 'tight' : ''}" data-ev="${esc(e.id)}" style="top:${(e.h / 60) * 52 + 1}px;height:${(Math.max(e.len, 30) / 60) * 52 - 2}px;left:calc(58px + (100% - 58px) * ${e.lane / e.of});width:calc((100% - 58px) / ${e.of})"><button class="name" data-act="editev" data-id="${esc(e.id)}">${esc(e.t || 'Untitled')}${e.len >= 45 ? `<small>${clock(e.h)} to ${clock(e.h + e.len)}${e.rid ? ', repeats' : ''}</small>` : ''}</button>${tick(e.d, 'doneev', `data-id="${esc(e.id)}"`, 'Done: ' + e.t)}<span class="grip"></span></div>`).join('')}
   </div></div></section>
   <div class="stack"><section class="card"><h2>Three things</h2><ul class="three">${d.top.map((x, i) => `<li>${tick(x.d, 'top', `data-d="${k}" data-i="${i}"`, x.t || 'Thing ' + (i + 1))}<input class="${x.d ? 'done' : ''}" data-set="top" data-k="top${i}" data-i="${i}" maxlength="120" value="${esc(x.t)}" aria-label="Thing ${i + 1}" placeholder="${['The one that matters most', 'Then this', 'And if there is time'][i]}"></li>`).join('')}</ul>${bring}</section>
   <section class="card" style="flex:1"><h2>Clear your head</h2><form class="row" data-form="dump" style="flex-wrap:nowrap"><input name="t" data-k="dump" maxlength="160" placeholder="Anything on your mind" aria-label="Anything on your mind" required><button class="go">Add</button></form>

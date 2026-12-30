@@ -1145,6 +1145,13 @@ ul {
   justify-content: flex-start;
   cursor: inherit;
 }
+.ev.tight {
+  padding-top: 1px;
+  padding-bottom: 0;
+}
+.ev.tight .name {
+  line-height: 1.15;
+}
 .ev small {
   display: block;
   line-height: 1.2;
@@ -1711,9 +1718,9 @@ ul {
   }
 }
 .star.new svg {
-  animation: rise 1s cubic-bezier(0.2, 0.8, 0.3, 1);
+  animation: star-up 1s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-@keyframes rise {
+@keyframes star-up {
   from {
     transform: translateY(60vh) scale(0.3);
   }
@@ -2541,6 +2548,10 @@ body {
 }
 .arc {
   position: relative;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
   width: min(100%, 250px);
   margin: 0 auto;
 }
@@ -2562,8 +2573,15 @@ body {
   inset: 0;
   height: 100%;
   opacity: 0;
-  cursor: grab;
-  touch-action: pan-y;
+  pointer-events: none;
+}
+.grab {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border-radius: 50%;
+  touch-action: none;
 }
 .arc:has(input:focus-visible) {
   outline: 3px solid #9fc0ff;
@@ -2867,4 +2885,7 @@ body {
   .grown .sign::after {
     height: 40px;
   }
+}
+dialog .err {
+  scroll-margin-bottom: 90px;
 }

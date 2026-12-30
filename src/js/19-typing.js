@@ -8,7 +8,7 @@ const SET = {
   sleep: (e, v) => (open(viewDay).sl = +v),
   goalname: (e, v) => {
     const g = goal();
-    if (g.type !== 'steps') g.to = aimFrom(g.n, v, g.to);
+    if (g.type !== 'steps') g.to = aimFrom(g.n, v, g.to, g.unit);
     g.n = v;
   },
   goalact: (e, v) => (goal().act = v.trim()),
@@ -95,6 +95,7 @@ const FORM = {
   name: f => {
     S.name = f.t.value.trim();
     box.close();
+    toTop();
     if (!$('#intro').hidden) {
       save();
       ACT.enter();
@@ -150,7 +151,9 @@ const FORM = {
     if (!s) return toastIn('That does not look like a planner copy.');
     box.close();
     if (example) useMine();
-    if (!unpackPics(raw.pics)) setTimeout(() => toast('Your planner is back, but some photos did not fit.'), 100);
+    const had = Object.keys(raw.pics || {}).map(i => [i, picOf(i)]); // the photos these ones replace, for Undo
+    const fit = unpackPics(raw.pics);
+    if (!fit) setTimeout(() => toast('Your planner is back, but some photos did not fit.', undo), 100);
     if (!$('#intro').hidden) {
       mine = s;
       save0();
@@ -163,6 +166,11 @@ const FORM = {
       S = s;
       goalId = null;
     });
+    const back = undo;
+    undo = () => {
+      if (!example) for (const [i, pic] of had) pic ? keepPic(i, pic) : dropPic(i);
+      back();
+    };
     return true;
   },
 };
@@ -173,9 +181,13 @@ const toastIn = m => {
     p.className = 'err';
     p.setAttribute('role', 'alert');
     p.style.cssText = 'color:#a32d17;font-weight:600';
-    box.querySelector('form').append(p);
+    // Above the buttons, so they stay in reach when the keyboard is open.
+    const f = box.querySelector('form'),
+      row = [...f.children].filter(x => x.matches('.row')).at(-1);
+    row ? row.before(p) : f.append(p);
   }
   p.textContent = m;
+  p.scrollIntoView({ block: 'nearest' });
 };
 document.addEventListener('submit', e => {
   const f = e.target,

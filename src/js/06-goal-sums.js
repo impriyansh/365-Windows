@@ -71,9 +71,10 @@ const says = g =>
 const retarget = (g, to) => {
   let done = false;
   if (g.to !== '' && to !== '' && g.to !== to)
-    g.n = g.n.replace(/\d[\d,]*(\.\d+)?/g, x => {
-      if (done || +x.replace(/,/g, '') !== +g.to) return x;
+    g.n = g.n.replace(NUM, x => {
+      if (done || numOf(x) !== +g.to) return x;
       done = true;
+      if (/^\d+,\d{1,2}$/.test(x)) return String(to).replace('.', ',');
       return x.includes(',') ? to.toLocaleString('en-US') : String(to);
     });
   g.to = to;

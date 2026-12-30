@@ -86,7 +86,8 @@ addEventListener(
   true,
 );
 // Someone is in a pop-up or typing on the page. The add box at the top is never redrawn, so it does not count.
-const busy = () => box.open || !!document.activeElement?.closest('#main input, #main textarea, #main select');
+const busy = () =>
+  box.open || !!night || !!document.activeElement?.closest('#main input, #main textarea, #main select');
 
 function eventBox(e, isNew) {
   const rule = S.rep.find(x => x.id === e.rid);

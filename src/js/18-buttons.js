@@ -24,6 +24,12 @@ const askName = () =>
     '<form data-form="name"><h2>Welcome home</h2><label>What should we call you?<input name="t" maxlength="24" placeholder="Your first name" autocomplete="given-name" autofocus></label><div class="row"><button class="go grow">Come in</button><button type="button" class="alt" data-act="skipname">Skip</button></div></form>',
   );
 
+// The iPhone keyboard leaves the page scrolled down when it closes. Go back up now, and once more when it is gone.
+const toTop = () => {
+  scrollTo(0, 0);
+  setTimeout(() => scrollTo(0, 0), 400);
+};
+
 const ACT = {
   go: b => go(b.dataset.p),
   close: () => box.close(),
@@ -193,6 +199,7 @@ const ACT = {
     S.scene = +b.dataset.n;
     save();
     dress();
+    render();
     decorate(box.querySelector('[name=t]').value);
   },
   nextscene: () => {
@@ -245,13 +252,15 @@ const ACT = {
   stamp: b => {
     const d = S.dreams.find(d => d.id === b.dataset.id),
       win = 'dream-' + d.id;
-    d.d = !d.d;
-    S.wins = S.wins.filter(w => w.id !== win);
-    if (d.d) {
-      S.wins.push({ id: win, d: today(), t: 'It came true: ' + d.t });
-      reward(b, today());
-      party(b, 3);
-    }
+    if (d.d)
+      return remove('Stamp taken off.', () => {
+        d.d = false;
+        S.wins = S.wins.filter(w => w.id !== win);
+      });
+    d.d = true;
+    S.wins.push({ id: win, d: today(), t: 'It came true: ' + d.t });
+    reward(b, today());
+    party(b, 3);
     change();
   },
   paint: b => {
@@ -338,6 +347,7 @@ const ACT = {
   },
   skipname: () => {
     box.close();
+    toTop();
     ACT.enter();
   },
   enter: () => {
@@ -362,7 +372,6 @@ const ACT = {
     } else leaveIntro();
   },
   mine: () => {
-    halfGoal = null;
     const first = !mine;
     useMine();
     go('building');
@@ -401,7 +410,7 @@ const ACT = {
     ),
   wipe: () =>
     show(
-      '<h2>Start over?</h2><p style="margin:12px 0 18px">This clears your whole planner: days, goals, habits, money and wins.</p><div class="row"><button class="go grow" data-act="wipeyes">Clear it all</button><button class="alt" data-act="close">Keep it</button></div>',
+      '<h2>Start over?</h2><p style="margin:12px 0 18px">This clears your whole planner: days, goals, dreams, habits, money and wins.</p><div class="row"><button class="go grow" data-act="wipeyes">Clear it all</button><button class="alt" data-act="close">Keep it</button></div>',
     ),
   wipeyes: () => {
     halfGoal = null;
@@ -413,6 +422,7 @@ const ACT = {
   },
 };
 function useMine() {
+  if (example) halfGoal = null; // it was started in the example year
   example = false;
   S = mine || blank();
   viewDay = today();
