@@ -41,7 +41,7 @@ Nowhere. Everything you type, and every photo you add, stays in your own browser
 - Clearing your browser data erases your planner. **Settings** can save a copy, and bring it back.
 - Your phone and your computer do not share a planner. Move it from one to the other with the same copy.
 
-On a phone you can add the planner to your home screen. It then opens like an app, even without internet.
+On a phone, the planner offers to go on your home screen the first time you open it. It then opens like an app, even without internet.
 
 The example year is made up. It is only there to show what a full planner looks like, and it never mixes with yours.
 

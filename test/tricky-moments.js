@@ -290,6 +290,7 @@ const top = t => ({ top: [{ t, d: false }], ev: [], en: null, hab: {} });
         for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get: no });
       },
     );
+    await s.tap('dialog .row [data-act=close]'); // the home screen offer
     await s.tap('[data-act=movein]');
     await s.tap('[data-act=skipname]');
     await s.wait(500);

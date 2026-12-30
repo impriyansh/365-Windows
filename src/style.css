@@ -1896,6 +1896,15 @@ dialog #toast {
   display: grid;
   gap: 10px;
 }
+.homestep h2 {
+  outline: none;
+}
+.how .share {
+  display: inline;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
 .how li::marker {
   font-weight: 700;
 }

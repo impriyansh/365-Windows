@@ -59,6 +59,7 @@ const DOT2 =
       await open({}, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } }),
       '#today',
     );
+    await t.tap('dialog .homestep [data-act=close]'); // the home screen offer
     await t.locator('.arc').scrollIntoViewIfNeeded();
     const r = await t.locator('.grab').boundingBox(),
       cdp = await t.context().newCDPSession(t),
