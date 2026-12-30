@@ -1378,6 +1378,9 @@ ul {
   color: var(--ink);
   border-color: #c79a16;
 }
+.smart button {
+  align-content: start;
+}
 .smart .here b {
   outline: 3px solid var(--ink);
   outline-offset: 2px;

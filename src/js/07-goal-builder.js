@@ -105,32 +105,62 @@ function smartBox() {
     `<h2>Lock in the date and a first move</h2><label>Finish by<input name="by" type="date" value="${v('by')}" required></label><div class="chips">${ends.map(([w, d]) => `<button type="button" class="alt" data-act="smartby" data-d="${d}" aria-pressed="${W.by === d}">${w}</button>`).join('')}</div><label>One small thing you can do this week<input name="act" maxlength="100" value="${v('act')}" placeholder="Read ten pages before bed"></label>`,
   ];
   show(
-    `<form data-form="smart" novalidate><div class="smart small">${SMART.map(([l, w], n) => `<span class="${n < i || (W.edit && has(g, n)) ? 'on' : ''} ${n === i ? 'here' : ''}"><b>${l}</b><span>${w}</span></span>`).join('')}</div>${panes[i]}<p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,
+    `<form data-form="smart" novalidate><div class="smart small">${SMART.map(([l, w], n) => `<button type="button" data-act="smartgo" data-n="${n}" class="${n < i || n < W.far || (W.edit && has(g, n)) ? 'on' : ''} ${n === i ? 'here' : ''}" ${n === i ? 'aria-current="step"' : ''} aria-label="${w}"><b>${l}</b><span>${w}</span></button>`).join('')}</div>${panes[i]}<p class="plan-line">${esc(smartSay())}</p><div class="row">${W.edit ? '<button type="button" class="alt" data-act="close">Cancel</button>' : i ? '<button type="button" class="alt" data-act="smartback">Back</button>' : '<button type="button" class="alt" data-act="close">Cancel</button>'}<button class="go grow">${W.edit ? 'Save' : i < 4 ? 'Next' : 'Make it my goal'}</button></div></form>`,
   );
   box.querySelector('[autofocus]')?.focus();
 }
-function nextSmart() {
-  keepSmart();
+// What still needs an answer on question i, or nothing.
+function smartGap(i) {
   const g = asGoal(W),
-    i = W.at;
-  const bad = [
+    late = !W.by || daysTo(today(), W.by) < 1;
+  return [
     !W.n.trim() && 'Give it a name first.',
     !has(g, 1) && (W.type === 'num' ? 'Pick a number different from where you start.' : 'Add at least one step.'),
-    i === 2 &&
-      (!W.by || daysTo(today(), W.by) < 1
-        ? 'Pick a date after today.'
-        : !W.feel
-          ? 'Tap how it feels.'
-          : W.feel === 'much' && 'Lower the number or move the date, then tap how it feels.'),
+    late
+      ? 'Pick a date after today.'
+      : !W.feel
+        ? 'Tap how it feels.'
+        : W.feel === 'much' && 'Lower the number or move the date, then tap how it feels.',
     false,
-    i === 4 && (!W.by || daysTo(today(), W.by) < 1) && 'Pick a date after today.',
+    late && 'Pick a date after today.',
   ][i];
-  if (bad) return toastIn(bad);
-  if (!W.edit && i < 4) {
+}
+// The five letters at the top jump to a question. Going ahead stops at the first one that still needs an answer.
+function jumpSmart(to) {
+  keepSmart();
+  W.far = Math.max(W.far || 0, W.at);
+  let gap = '';
+  if (W.edit) W.at = to;
+  else
+    for (W.at = Math.min(W.at, to); W.at < to; W.at++) {
+      gap = smartGap(W.at);
+      if (gap) break;
+    }
+  smartBox();
+  if (gap) toastIn(gap);
+}
+function nextSmart() {
+  keepSmart();
+  if (!W.edit && W.at < 4) {
+    const gap = smartGap(W.at);
+    if (gap) return toastIn(gap);
     W.at++;
-    note(392 + i * 70, 0.12);
+    note(392 + W.at * 70, 0.12);
     return smartBox();
   }
+  // Every question can have changed by now, so check them all. An older goal may not say how it feels, or its date may
+  // have passed. That is fine as long as you did not touch it.
+  const fine = i => W.edit && i !== W.at && (i === 2 ? W.feel !== 'much' : i === 4 && W.by === W.was);
+  const open = [0, 1, 2, 4].find(i => smartGap(i) && !fine(i));
+  if (open !== undefined) {
+    const gap = smartGap(open);
+    if (open !== W.at) {
+      W.at = open;
+      smartBox();
+    }
+    return toastIn(gap);
+  }
+  const g = asGoal(W);
   const out = {
     id: W.edit || id(),
     n: W.n.trim(),

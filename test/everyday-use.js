@@ -211,6 +211,44 @@ const U = PAGE;
   await p.fill('dialog [name=why]', 'Fresh air');
   await nx();
   ok('why added', (await S()).goals[1].why == 'Fresh air');
+  // The five letters inside the pop-up jump to their question.
+  const tab = async n => {
+    await p.click(`dialog [data-act=smartgo][data-n="${n}"]`);
+    await T();
+  };
+  await p.click('main [data-act=smart][data-n="0"]');
+  await p.fill('dialog [name=n]', 'Walk far');
+  await tab(3);
+  ok('letters jump ahead', (await p.inputValue('dialog [name=why]')) === 'Fresh air');
+  await p.fill('dialog [name=why]', 'Sea air');
+  await tab(0);
+  ok('and back, with what you typed', (await p.inputValue('dialog [name=n]')) === 'Walk far');
+  await p.fill('dialog [name=n]', '');
+  await tab(4);
+  await nx();
+  ok(
+    'saving points at what is missing',
+    (await p.textContent('.err')) === 'Give it a name first.' && (await p.isVisible('dialog [name=n]')),
+  );
+  await p.fill('dialog [name=n]', 'Walk 225 miles');
+  await nx();
+  ok('all changes saved', (await S()).goals[1].why === 'Sea air' && (await S()).goals[1].n === 'Walk 225 miles');
+  await p.locator('main [data-act=newgoal]:visible >> nth=0').click();
+  await tab(3);
+  ok('a new goal starts with its name', (await p.textContent('.err')) === 'Give it a name first.');
+  await p.fill('dialog [name=n]', 'Draw 20 birds');
+  await tab(3);
+  ok('then stops at the number', await p.isVisible('dialog [name=to]'));
+  await p.click('dialog [data-act=smarttype][data-n=steps]');
+  await p.fill('dialog [name=steps]', 'Buy a pencil');
+  await tab(0);
+  await tab(2);
+  await p.click('dialog [data-n=stretch]');
+  await tab(4);
+  ok('and gets to the end', await p.isVisible('dialog [name=act]'));
+  await p.click('dialog [data-act=smartgo][data-n="0"]');
+  await p.keyboard.press('Escape');
+  await T();
   let k = await p.locator('[data-drag=goal]').boundingBox();
   await p.mouse.move(k.x + 20, k.y + 20);
   await p.mouse.down();

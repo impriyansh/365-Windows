@@ -134,10 +134,11 @@ const ACT = {
   idea: b => startSmart({ ...IDEAS[b.dataset.n] }),
   smart: b => {
     const g = goal();
-    W = { ...g, steps: g.steps.map(x => x.t).join('\n'), by: due(g), edit: g.id, had: g.steps };
+    W = { ...g, steps: g.steps.map(x => x.t).join('\n'), by: due(g), was: due(g), edit: g.id, had: g.steps };
     W.at = +b.dataset.n;
     smartBox();
   },
+  smartgo: b => jumpSmart(+b.dataset.n),
   smartback: () => {
     keepSmart();
     W.at--;
