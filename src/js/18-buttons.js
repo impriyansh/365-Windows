@@ -172,7 +172,9 @@ const ACT = {
   },
   smartless: () => {
     keepSmart();
-    retarget(W, lessOf(asGoal(W)));
+    const less = lessOf(asGoal(W));
+    if (W.auto?.to === W.to) W.auto.to = less;
+    retarget(W, less);
     W.feel = 'stretch';
     smartBox();
   },

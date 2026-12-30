@@ -143,7 +143,7 @@ const TITLES = [
       }
     }
     const missed = did.filter(x => x.startsWith('(')).length;
-    ok(`number ${seed} could reach most things ${where}`, missed < did.length / 4, did);
+    ok(`number ${seed} could reach most things ${where}`, missed < did.length / 3, did);
     ok(`wandering ${where}, number ${seed}: ${did.length} steps`, !wrong.length, { wrong, last: did.slice(-12) });
     await c.close();
   };

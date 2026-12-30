@@ -72,7 +72,7 @@ const hoursAtX = x => {
 };
 document.addEventListener('pointerdown', e => {
   const arc = e.target.closest?.('.arc');
-  if (!arc || e.button || night) return;
+  if (!arc || e.button || !e.isPrimary) return;
   const h = +arc.querySelector('input').value,
     held = e.target.matches('.grab'),
     r = e.target.getBoundingClientRect();

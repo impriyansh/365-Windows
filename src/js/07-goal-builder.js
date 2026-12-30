@@ -71,7 +71,11 @@ const alike = (a, b) => wordsIn(a).some(x => x.length > 2 && wordsIn(b).includes
 function renamed(was) {
   if (W.n.trim() === was.trim()) return;
   const to = aimFrom(was, W.n, W.to, W.unit);
-  if (to !== W.to || W.edit) return void (W.to = to);
+  if (to !== W.to || W.edit) {
+    if (W.auto?.to === W.to) W.auto.to = to;
+    W.to = to;
+    return;
+  }
   const said = W.type === 'num' && readName(W.n),
     auto = W.auto || {};
   if (said) {
