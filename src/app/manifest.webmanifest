@@ -1,0 +1,16 @@
+{
+  "name": "365 Windows planner",
+  "short_name": "365 Windows",
+  "description": "A 2027 planner drawn as a building. Finish something and that day's window lights up.",
+  "id": "/365-Windows/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17616b",
+  "theme_color": "#17616b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
